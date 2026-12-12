@@ -13,7 +13,7 @@ from app.db.models.passage import Passage
 from app.db.models.passage_page_span import PassagePageSpan
 from app.generation.citation_verifier import validate_and_ground_answer
 from app.generation.exceptions import GroqConfigError
-from app.generation.groq_client import create_groq_client
+from app.generation.groq_client import GroqAnswerClient, create_groq_client
 from app.generation.prompt_builder import (
     build_qa_messages,
     estimate_messages_tokens,
@@ -418,3 +418,58 @@ def test_qa_endpoint_handles_missing_groq_key_and_missing_hybrid_index() -> None
     r2 = client.post("/api/v1/qa", json={"question": "What is Section 34?", "retrieval_mode": "hybrid"})
     assert r2.status_code == 503
     assert "FAISS index" in r2.json()["detail"]
+
+
+def test_groq_client_sets_low_reasoning_effort_and_retries_on_json_validate_failed() -> None:
+    import httpx
+    from groq import BadRequestError
+
+    calls: list[dict[str, object]] = []
+
+    class _DummyMessage:
+        def __init__(self, content: str) -> None:
+            self.content = content
+
+    class _DummyChoice:
+        def __init__(self, content: str) -> None:
+            self.message = _DummyMessage(content)
+
+    class _DummyCompletion:
+        def __init__(self, content: str) -> None:
+            self.choices = [_DummyChoice(content)]
+
+    class _FakeCompletions:
+        def create(self, **kwargs):
+            calls.append(kwargs)
+            if "response_format" in kwargs:
+                req = httpx.Request("POST", "https://api.groq.com/openai/v1/chat/completions")
+                resp = httpx.Response(400, request=req)
+                raise BadRequestError(
+                    "Error code: 400 - {'error': {'code': 'json_validate_failed', 'failed_generation': ''}}",
+                    response=resp,
+                    body={"error": {"code": "json_validate_failed"}},
+                )
+            return _DummyCompletion(
+                '```json\n{"answer":"Abstained cleanly.","key_points":[],"reasoning_summary":"None","citations":[],"limitations":[],"confidence":"low","abstained":true}\n```'
+            )
+
+    client = GroqAnswerClient(
+        api_key="gsk_test",
+        model_name="openai/gpt-oss-120b",
+        temperature=0.1,
+        max_tokens=1536,
+    )
+    client._client = type(
+        "_FakeClient",
+        (),
+        {"chat": type("_FakeChat", (), {"completions": _FakeCompletions()})()},
+    )()
+
+    parsed = client.generate_answer([{"role": "user", "content": "Test"}])
+    assert parsed.abstained is True
+    assert len(calls) == 2
+    assert calls[0]["reasoning_effort"] == "low"
+    assert calls[0]["response_format"] == {"type": "json_object"}
+    assert calls[0]["max_completion_tokens"] == 1536
+    assert "response_format" not in calls[1]
+    assert calls[1]["reasoning_effort"] == "low"

@@ -206,18 +206,25 @@ class BM25IndexManager:
         *,
         top_k: int,
         session_factory: sessionmaker[Session],
+        allowed_passage_ids: set[int] | None = None,
     ) -> tuple[list[tuple[int, float]], dict[str, Any]]:
         """Execute BM25 search and return [(passage_id, score), ...] plus manifest metadata."""
         bm25, passage_ids, manifest = self._ensure_loaded(session_factory)
+        if allowed_passage_ids is not None and len(allowed_passage_ids) == 0:
+            return ([], manifest)
+
         query_tokens = tokenize_legal_text(query)
         if not query_tokens:
             return ([], manifest)
 
         scores = bm25.get_scores(query_tokens)
-        scored_pairs = [
-            (passage_ids[idx], float(scores[idx]))
-            for idx in range(len(passage_ids))
-            if float(scores[idx]) > 0.0
-        ]
+        scored_pairs = []
+        for idx in range(len(passage_ids)):
+            pid = passage_ids[idx]
+            if allowed_passage_ids is not None and pid not in allowed_passage_ids:
+                continue
+            score = float(scores[idx])
+            if score > 0.0:
+                scored_pairs.append((pid, score))
         scored_pairs.sort(key=lambda pair: (-pair[1], pair[0]))
         return (scored_pairs[:top_k], manifest)

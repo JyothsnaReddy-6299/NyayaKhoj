@@ -1,7 +1,9 @@
 import type {
+  DocumentHighlightsResponse,
   HealthResponse,
   QARequest,
   QAResponse,
+  SearchFilterFacetsResponse,
   SearchRequest,
   SearchResponse,
 } from '../types/api';
@@ -89,6 +91,10 @@ export function fetchHealth(): Promise<HealthResponse> {
   return requestJson<HealthResponse>('/api/v1/health', { method: 'GET' });
 }
 
+export function fetchSearchFilterFacets(): Promise<SearchFilterFacetsResponse> {
+  return requestJson<SearchFilterFacetsResponse>('/api/v1/search/filters', { method: 'GET' });
+}
+
 export function searchPassages(payload: SearchRequest): Promise<SearchResponse> {
   return requestJson<SearchResponse>('/api/v1/search', {
     method: 'POST',
@@ -101,4 +107,23 @@ export function askLegalQuestion(payload: QARequest): Promise<QAResponse> {
     method: 'POST',
     body: JSON.stringify(payload),
   });
+}
+
+export function getDocumentPdfUrl(documentId: string): string {
+  return `${getApiBaseUrl()}/api/v1/documents/${encodeURIComponent(documentId)}/pdf`;
+}
+
+export function fetchDocumentHighlights(
+  documentId: string,
+  passageId: number,
+  excerpt?: string,
+): Promise<DocumentHighlightsResponse> {
+  const params = new URLSearchParams({ passage_id: String(passageId) });
+  if (excerpt !== undefined && excerpt.trim().length > 0) {
+    params.set('excerpt', excerpt);
+  }
+  return requestJson<DocumentHighlightsResponse>(
+    `/api/v1/documents/${encodeURIComponent(documentId)}/highlights?${params.toString()}`,
+    { method: 'GET' },
+  );
 }

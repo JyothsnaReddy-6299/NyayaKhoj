@@ -24,7 +24,8 @@ def create_app() -> FastAPI:
         allow_origins=settings.cors_allow_origins,
         allow_credentials=False,
         allow_methods=["GET", "POST", "OPTIONS"],
-        allow_headers=["Content-Type"],
+        allow_headers=["Content-Type", "Range"],
+        expose_headers=["Accept-Ranges", "Content-Range", "Content-Length", "Content-Disposition"],
     )
     app.include_router(api_v1_router, prefix=settings.api_v1_prefix)
     return app

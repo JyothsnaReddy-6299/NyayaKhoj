@@ -6,6 +6,7 @@ from fastapi import Depends
 
 from app.core.config import Settings, get_settings
 from app.db.session import check_database_connection, get_session_factory
+from app.generation.compare_service import DocumentComparisonService
 from app.generation.qa_service import QAService
 from app.retrieval.bm25_index import BM25IndexManager
 from app.retrieval.faiss_index import FaissIndexManager
@@ -58,4 +59,14 @@ def get_qa_service(
         settings=settings,
         session_factory=get_session_factory(),
         retriever=retriever,
+    )
+
+
+def get_document_comparison_service(
+    settings: Settings = Depends(get_app_settings),
+) -> DocumentComparisonService:
+    """Provide DocumentComparisonService scoped strictly to PostgreSQL documents."""
+    return DocumentComparisonService(
+        settings=settings,
+        session_factory=get_session_factory(),
     )

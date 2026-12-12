@@ -6,9 +6,11 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session, sessionmaker
 
 from app.api.deps import get_hybrid_retriever
-from app.db.session import DatabaseNotConfiguredError
+from app.db.repositories import DocumentRepository
+from app.db.session import DatabaseNotConfiguredError, get_session_factory
 from app.retrieval.embeddings.base import (
     EmbeddingConfigError,
     EmbeddingProviderError,
@@ -16,9 +18,14 @@ from app.retrieval.embeddings.base import (
 )
 from app.retrieval.exceptions import IndexMissingError, IndexStaleError
 from app.retrieval.hybrid_retriever import HybridRetriever
-from app.retrieval.schemas import RetrievalMode
+from app.retrieval.schemas import RetrievalMode, SearchFilters
 
 router = APIRouter(tags=["search"])
+
+
+def get_search_session_factory() -> sessionmaker[Session]:
+    """Provide SQLAlchemy sessionmaker for search facets (overridable in tests)."""
+    return get_session_factory()
 
 
 class SearchRequest(BaseModel):
@@ -27,6 +34,7 @@ class SearchRequest(BaseModel):
     query: str = Field(..., min_length=1, max_length=1000)
     mode: RetrievalMode = Field(default="hybrid")
     top_k: int = Field(default=5, ge=1, le=50)
+    filters: SearchFilters | None = Field(default=None)
 
     @field_validator("query")
     @classmethod
@@ -68,6 +76,61 @@ class SearchResponse(BaseModel):
     timing_ms: float
     index_metadata: dict[str, Any]
     results: list[SearchResultItemResponse]
+    filters: SearchFilters | None = None
+
+
+class StringFacetItem(BaseModel):
+    value: str
+    document_count: int
+
+
+class IntFacetItem(BaseModel):
+    value: int
+    document_count: int
+
+
+class MissingMetadataCounts(BaseModel):
+    court: int
+    year: int
+    bench: int
+
+
+class SearchFilterFacetsResponse(BaseModel):
+    """Live distinct document filter facets returned by GET /api/v1/search/filters."""
+
+    total_documents: int
+    courts: list[StringFacetItem]
+    years: list[IntFacetItem]
+    benches: list[StringFacetItem]
+    document_types: list[StringFacetItem]
+    commercial_statuses: list[StringFacetItem]
+    missing_counts: MissingMetadataCounts
+
+
+@router.get(
+    "/search/filters",
+    response_model=SearchFilterFacetsResponse,
+    summary="List live document filter facets from PostgreSQL",
+)
+def get_search_filter_facets(
+    session_factory: sessionmaker[Session] = Depends(get_search_session_factory),
+) -> SearchFilterFacetsResponse:
+    """Return actual distinct metadata facet values and document counts from PostgreSQL."""
+    try:
+        with session_factory() as session:
+            facets = DocumentRepository(session).get_filter_facets()
+    except DatabaseNotConfiguredError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        ) from exc
+    except SQLAlchemyError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database unavailable while loading search filter facets.",
+        ) from exc
+
+    return SearchFilterFacetsResponse(**facets)  # type: ignore[arg-type]
 
 
 @router.post("/search", response_model=SearchResponse, summary="Search legal passages")
@@ -81,6 +144,7 @@ def search_passages(
             query=payload.query,
             mode=payload.mode,
             top_k=payload.top_k,
+            filters=payload.filters,
         )
     except DatabaseNotConfiguredError as exc:
         raise HTTPException(
@@ -146,4 +210,5 @@ def search_passages(
             )
             for item in result.results
         ],
+        filters=result.filters,
     )

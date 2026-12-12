@@ -3,12 +3,18 @@
 import uuid
 from datetime import date
 
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.db.models.document import Document
 from app.db.models.enums import CommercialStatus, DocumentType, ProcessingStatus
+from app.db.models.passage import Passage
 from app.db.repositories.base import BaseRepository
+
+
+def _escape_like_pattern(term: str) -> str:
+    """Escape SQL LIKE wildcards ('%', '_') and the escape backslash itself."""
+    return term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
 class DocumentRepository(BaseRepository[Document]):
@@ -54,6 +60,73 @@ class DocumentRepository(BaseRepository[Document]):
 
         stmt = stmt.order_by(Document.created_at.desc()).offset(offset).limit(limit)
         return list(self._session.scalars(stmt).all())
+
+    def list_catalog_documents(
+        self,
+        *,
+        court: str | None = None,
+        year: int | None = None,
+        search: str | None = None,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> tuple[list[tuple[Document, int]], int]:
+        """Return paginated documents paired with passage counts and total filtered count."""
+        passage_counts_sq = (
+            select(
+                Passage.document_id.label("doc_id"),
+                func.count(Passage.id).label("passage_count"),
+            )
+            .group_by(Passage.document_id)
+            .subquery()
+        )
+
+        filters = []
+        if court is not None and court.strip():
+            filters.append(
+                func.lower(Document.court_name) == court.strip().lower()
+            )
+        if year is not None:
+            filters.append(Document.year == year)
+        if search is not None and search.strip():
+            escaped = _escape_like_pattern(search.strip())
+            pattern = f"%{escaped}%"
+            filters.append(
+                or_(
+                    Document.original_filename.ilike(pattern, escape="\\"),
+                    Document.case_title.ilike(pattern, escape="\\"),
+                    Document.case_number.ilike(pattern, escape="\\"),
+                )
+            )
+
+        count_stmt = select(func.count(Document.id))
+        if filters:
+            count_stmt = count_stmt.where(*filters)
+        total = int(self._session.scalar(count_stmt) or 0)
+
+        rows_stmt = (
+            select(
+                Document,
+                func.coalesce(passage_counts_sq.c.passage_count, 0).label("passage_count"),
+            )
+            .outerjoin(passage_counts_sq, Document.id == passage_counts_sq.c.doc_id)
+        )
+        if filters:
+            rows_stmt = rows_stmt.where(*filters)
+
+        rows_stmt = (
+            rows_stmt.order_by(
+                Document.year.desc().nullslast(),
+                Document.original_filename.asc(),
+            )
+            .offset(offset)
+            .limit(limit)
+        )
+
+        rows = [
+            (doc, int(passage_count))
+            for doc, passage_count in self._session.execute(rows_stmt).all()
+        ]
+        return (rows, total)
 
     def create_document(
         self,
@@ -154,3 +227,87 @@ class DocumentRepository(BaseRepository[Document]):
             document.latest_ingestion_run_id = latest_ingestion_run_id
         self._session.flush()
         return document
+
+    def get_filter_facets(self) -> dict[str, object]:
+        """Return live distinct metadata facet values and document counts from PostgreSQL."""
+        total_documents = int(
+            self._session.scalar(select(func.count(Document.id))) or 0
+        )
+
+        court_rows = self._session.execute(
+            select(Document.court_name, func.count(Document.id))
+            .where(Document.court_name.is_not(None))
+            .group_by(Document.court_name)
+            .order_by(func.count(Document.id).desc(), Document.court_name.asc())
+        ).all()
+        missing_court = int(
+            self._session.scalar(
+                select(func.count(Document.id)).where(Document.court_name.is_(None))
+            )
+            or 0
+        )
+
+        year_rows = self._session.execute(
+            select(Document.year, func.count(Document.id))
+            .where(Document.year.is_not(None))
+            .group_by(Document.year)
+            .order_by(Document.year.desc())
+        ).all()
+        missing_year = int(
+            self._session.scalar(
+                select(func.count(Document.id)).where(Document.year.is_(None))
+            )
+            or 0
+        )
+
+        bench_expr = func.coalesce(Document.bench_label, Document.aws_bench)
+        bench_rows = self._session.execute(
+            select(bench_expr, func.count(Document.id))
+            .where(bench_expr.is_not(None))
+            .group_by(bench_expr)
+            .order_by(func.count(Document.id).desc(), bench_expr.asc())
+        ).all()
+        missing_bench = int(
+            self._session.scalar(
+                select(func.count(Document.id)).where(bench_expr.is_(None))
+            )
+            or 0
+        )
+
+        doc_type_rows = self._session.execute(
+            select(Document.document_type, func.count(Document.id))
+            .group_by(Document.document_type)
+            .order_by(func.count(Document.id).desc(), Document.document_type.asc())
+        ).all()
+
+        comm_status_rows = self._session.execute(
+            select(Document.commercial_status, func.count(Document.id))
+            .group_by(Document.commercial_status)
+            .order_by(func.count(Document.id).desc(), Document.commercial_status.asc())
+        ).all()
+
+        return {
+            "total_documents": total_documents,
+            "courts": [{"value": str(val), "document_count": int(cnt)} for val, cnt in court_rows],
+            "years": [{"value": int(val), "document_count": int(cnt)} for val, cnt in year_rows],
+            "benches": [{"value": str(val), "document_count": int(cnt)} for val, cnt in bench_rows],
+            "document_types": [
+                {
+                    "value": val.value if hasattr(val, "value") else str(val),
+                    "document_count": int(cnt),
+                }
+                for val, cnt in doc_type_rows
+            ],
+            "commercial_statuses": [
+                {
+                    "value": val.value if hasattr(val, "value") else str(val),
+                    "document_count": int(cnt),
+                }
+                for val, cnt in comm_status_rows
+            ],
+            "missing_counts": {
+                "court": missing_court,
+                "year": missing_year,
+                "bench": missing_bench,
+            },
+        }

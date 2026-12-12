@@ -22,6 +22,7 @@ from app.retrieval.embeddings.base import (
     EmbeddingQuotaError,
 )
 from app.retrieval.exceptions import IndexMissingError, IndexStaleError
+from app.retrieval.schemas import SearchFilters
 
 router = APIRouter(tags=["qa"])
 
@@ -37,6 +38,7 @@ class QARequest(BaseModel):
         description="Explicitly permit falling back to BM25-only if hybrid/FAISS is unavailable.",
     )
     session_id: uuid.UUID | None = Field(default=None)
+    filters: SearchFilters | None = Field(default=None)
 
     @field_validator("question")
     @classmethod
@@ -66,6 +68,7 @@ class QAResponse(BaseModel):
     latency_ms: int
     session_id: uuid.UUID
     turn_id: uuid.UUID
+    filters: SearchFilters | None = None
 
 
 @router.post("/qa", response_model=QAResponse, summary="Ask a grounded legal research question")
@@ -81,6 +84,7 @@ def ask_legal_question(
             top_k=payload.top_k,
             allow_bm25_fallback=payload.allow_bm25_fallback,
             session_id=payload.session_id,
+            filters=payload.filters,
         )
     except DatabaseNotConfiguredError as exc:
         raise HTTPException(
@@ -130,4 +134,5 @@ def ask_legal_question(
         latency_ms=result.latency_ms,
         session_id=result.session_id,
         turn_id=result.turn_id,
+        filters=result.filters,
     )

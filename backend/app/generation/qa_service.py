@@ -16,7 +16,7 @@ from app.generation.schemas import EvidencePassage, GroundedQAResult
 from app.retrieval.embeddings.base import EmbeddingConfigError, EmbeddingError
 from app.retrieval.exceptions import IndexMissingError, IndexStaleError
 from app.retrieval.hybrid_retriever import HybridRetriever
-from app.retrieval.schemas import RetrievalMode, RetrievalResponseData
+from app.retrieval.schemas import RetrievalMode, RetrievalResponseData, SearchFilters
 
 
 class QAService:
@@ -43,6 +43,7 @@ class QAService:
         top_k: int = 3,
         allow_bm25_fallback: bool = False,
         session_id: uuid.UUID | None = None,
+        filters: SearchFilters | None = None,
     ) -> GroundedQAResult:
         """Answer a legal research question grounded strictly in retrieved passages."""
         started = time.perf_counter()
@@ -50,6 +51,7 @@ class QAService:
         if not cleaned_question:
             raise ValueError("Question must not be blank.")
 
+        active_filters = filters if (filters is not None and not filters.is_empty()) else None
         model_name = self._settings.resolved_groq_model
         actual_mode: RetrievalMode = retrieval_mode
         fallback_used = False
@@ -65,6 +67,7 @@ class QAService:
                 query=cleaned_question,
                 mode=retrieval_mode,
                 top_k=top_k,
+                filters=active_filters,
             )
         except (IndexMissingError, IndexStaleError, EmbeddingConfigError) as exc:
             if retrieval_mode == "hybrid" and allow_bm25_fallback:
@@ -72,6 +75,7 @@ class QAService:
                     query=cleaned_question,
                     mode="bm25",
                     top_k=top_k,
+                    filters=active_filters,
                 )
                 actual_mode = "bm25"
                 fallback_used = True
@@ -113,6 +117,8 @@ class QAService:
             limitations = [
                 "No matching passages were retrieved from the current corpus for this query."
             ]
+            if active_filters is not None:
+                limitations.append("Active legal metadata filters restricted the eligible corpus.")
             if retrieval_notice:
                 limitations.append(retrieval_notice)
             latency_ms = int((time.perf_counter() - started) * 1000)
@@ -150,6 +156,7 @@ class QAService:
                 model_name=model_name,
                 passages_supplied=0,
                 latency_ms=latency_ms,
+                filters=active_filters,
             )
 
         # 3. Fit retrieved passages within Groq TPM budget without truncating individual passages
@@ -247,6 +254,7 @@ class QAService:
             model_name=model_name,
             passages_supplied=len(fitted_evidence),
             latency_ms=latency_ms,
+            filters=active_filters,
         )
 
     @staticmethod

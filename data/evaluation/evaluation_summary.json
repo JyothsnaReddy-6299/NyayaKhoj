@@ -1,0 +1,64 @@
+{
+  "dataset": "nyayakhoj_eval_v1",
+  "total_queries": 10,
+  "answerability_breakdown": {
+    "answerable": 6,
+    "partially_answerable": 1,
+    "unanswerable": 3
+  },
+  "retrieval_top_k": 10,
+  "retrieval_metrics": {
+    "bm25": {
+      "evaluated_answerable_queries": 7,
+      "errors": 0,
+      "mean_latency_ms": 70.273,
+      "passage_level": {
+        "recall_at_5": 0.576530612244898,
+        "recall_at_10": 0.8069727891156463,
+        "mrr": 0.9285714285714286,
+        "ndcg_at_10": 0.8200832401423002
+      },
+      "document_level": {
+        "recall_at_5": 0.8714285714285713,
+        "recall_at_10": 0.9,
+        "mrr": 1.0,
+        "ndcg_at_10": 0.946193816858414
+      }
+    },
+    "semantic": {
+      "evaluated_answerable_queries": 7,
+      "errors": 0,
+      "mean_latency_ms": 1396.7,
+      "passage_level": {
+        "recall_at_5": 0.7006802721088435,
+        "recall_at_10": 0.8154761904761905,
+        "mrr": 0.9047619047619048,
+        "ndcg_at_10": 0.8248101238554176
+      },
+      "document_level": {
+        "recall_at_5": 0.9238095238095239,
+        "recall_at_10": 0.9523809523809524,
+        "mrr": 1.0,
+        "ndcg_at_10": 0.9500543804941952
+      }
+    },
+    "hybrid": {
+      "evaluated_answerable_queries": 7,
+      "errors": 0,
+      "mean_latency_ms": 1353.246,
+      "passage_level": {
+        "recall_at_5": 0.7363945578231293,
+        "recall_at_10": 0.869047619047619,
+        "mrr": 0.9047619047619048,
+        "ndcg_at_10": 0.8337453377845386
+      },
+      "document_level": {
+        "recall_at_5": 0.9285714285714286,
+        "recall_at_10": 0.9285714285714286,
+        "mrr": 1.0,
+        "ndcg_at_10": 0.9706928371781057
+      }
+    }
+  },
+  "qa_cases_recorded": 8
+}

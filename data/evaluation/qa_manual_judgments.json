@@ -1,0 +1,42 @@
+{
+  "QA01": {
+    "citation_supports_claim": "yes",
+    "answer_supported_by_evidence": "audit_only_answer_not_persisted",
+    "notes": "Logged DB turn verified P47 (page [7]) verbatim excerpt limiting Section 34 review against fact-finding; full prose answer is not persisted in qa_turns."
+  },
+  "QA02": {
+    "citation_supports_claim": "yes",
+    "answer_supported_by_evidence": "audit_only_answer_not_persisted",
+    "notes": "7 verified citations across P47/P31/P27/P28 directly cover Section 34 grounds (misappreciation, unintelligible reasons, public policy, misconduct); 2 non-exact claims rejected without forcing abstention; prose answer not stored in DB."
+  },
+  "QA03": {
+    "citation_supports_claim": "yes",
+    "answer_supported_by_evidence": "audit_only_answer_not_persisted",
+    "notes": "Verified excerpt in P44 (pages [2,3,4]) verbatim lists employee-arbitrator bias and delay compensation claims; prose answer not stored in DB."
+  },
+  "QA04": {
+    "citation_supports_claim": "N/A (llm_error)",
+    "answer_supported_by_evidence": "N/A (llm_error)",
+    "notes": "Retrieval succeeded ([87, 88, 86]), but Groq strict JSON validation failed with HTTP 400 (max completion tokens exhausted before generating valid JSON under max_tokens=1536; verified on two runs)."
+  },
+  "QA05": {
+    "citation_supports_claim": "yes",
+    "answer_supported_by_evidence": "yes",
+    "notes": "Live answer directly observed: accurately cites Order XIII-A Rules 3 and 6(1)(a) read with Order VIII Rule 10 CPC backed by exact verbatim substring in P35 (pages [1,2,3,4]) and states unknown/candidate caveat."
+  },
+  "QA06": {
+    "citation_supports_claim": "N/A (abstained)",
+    "answer_supported_by_evidence": "yes (correct_abstention)",
+    "notes": "Correctly abstained with 0 citations on out-of-corpus Kesavananda Bharati / crypto GST query."
+  },
+  "QA07": {
+    "citation_supports_claim": "N/A (abstained)",
+    "answer_supported_by_evidence": "yes (correct_abstention)",
+    "notes": "Correctly abstained with 0 citations on out-of-corpus Kesavananda Bharati / crypto GST query under BM25."
+  },
+  "QA08": {
+    "citation_supports_claim": "N/A (abstained)",
+    "answer_supported_by_evidence": "yes (correct_abstention)",
+    "notes": "Correctly abstained with 0 citations on out-of-corpus BNSS Section 482 anticipatory bail query."
+  }
+}

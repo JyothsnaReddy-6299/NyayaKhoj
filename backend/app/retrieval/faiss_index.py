@@ -260,6 +260,7 @@ class FaissIndexManager:
         expected_provider: str,
         expected_model: str,
         expected_dim: int,
+        allowed_passage_ids: set[int] | None = None,
     ) -> tuple[list[tuple[int, float]], dict[str, Any]]:
         """Search FAISS IndexIDMap2 and return [(passage_id, cosine_similarity), ...]."""
         index, manifest = self._ensure_loaded(
@@ -268,14 +269,20 @@ class FaissIndexManager:
             expected_model=expected_model,
             expected_dim=expected_dim,
         )
-        if index.ntotal == 0:
+        if index.ntotal == 0 or (allowed_passage_ids is not None and len(allowed_passage_ids) == 0):
             return ([], manifest)
 
         q = np.asarray(query_vector, dtype=np.float32).reshape(1, expected_dim).copy()
         faiss.normalize_L2(q)
 
-        k = min(top_k, int(index.ntotal))
-        similarities, ids = index.search(q, k)
+        if allowed_passage_ids is not None:
+            k = min(top_k, len(allowed_passage_ids), int(index.ntotal))
+            selector = faiss.IDSelectorBatch(sorted(allowed_passage_ids))
+            search_params = faiss.SearchParameters(sel=selector)
+            similarities, ids = index.search(q, k, params=search_params)
+        else:
+            k = min(top_k, int(index.ntotal))
+            similarities, ids = index.search(q, k)
 
         results: list[tuple[int, float]] = []
         for sim, pid in zip(similarities[0], ids[0], strict=True):

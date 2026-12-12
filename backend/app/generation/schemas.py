@@ -5,6 +5,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from app.retrieval.schemas import SearchFilters
+
 ConfidenceLevel = Literal["low", "medium", "high"]
 RetrievalMode = Literal["bm25", "semantic", "hybrid"]
 
@@ -111,3 +113,4 @@ class GroundedQAResult(BaseModel):
     model_name: str
     passages_supplied: int
     latency_ms: int
+    filters: SearchFilters | None = None

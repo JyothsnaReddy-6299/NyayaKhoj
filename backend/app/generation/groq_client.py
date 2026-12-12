@@ -1,6 +1,8 @@
 """Groq LLM inference client using the official groq Python SDK."""
 
 import json
+import re
+from typing import Any, TypeVar
 
 from groq import (
     APIConnectionError,
@@ -12,7 +14,7 @@ from groq import (
     NotFoundError,
     RateLimitError,
 )
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 
 from app.core.config import Settings
 from app.generation.exceptions import (
@@ -23,11 +25,39 @@ from app.generation.exceptions import (
 )
 from app.generation.schemas import LLMRawAnswer
 
+TModel = TypeVar("TModel", bound=BaseModel)
+
 
 def _sanitize(message: str, api_key: str) -> str:
     if api_key and api_key in message:
         return message.replace(api_key, "[REDACTED]")
     return message
+
+
+def _is_reasoning_model(model_name: str) -> bool:
+    lowered = model_name.strip().lower()
+    return (
+        lowered.startswith("openai/gpt-oss")
+        or lowered.startswith("qwen/qwen3")
+        or "deepseek-r1" in lowered
+    )
+
+
+def _parse_json_payload(raw_content: str) -> Any:
+    """Parse raw JSON text, stripping markdown code fences or prose around JSON if needed."""
+    stripped = raw_content.strip()
+    try:
+        return json.loads(stripped)
+    except json.JSONDecodeError:
+        fenced = re.sub(r"^```(?:json)?\s*|\s*```$", "", stripped, flags=re.IGNORECASE | re.DOTALL).strip()
+        try:
+            return json.loads(fenced)
+        except json.JSONDecodeError:
+            first_brace = fenced.find("{")
+            last_brace = fenced.rfind("}")
+            if first_brace != -1 and last_brace > first_brace:
+                return json.loads(fenced[first_brace : last_brace + 1])
+            raise
 
 
 class GroqAnswerClient:
@@ -62,14 +92,38 @@ class GroqAnswerClient:
 
     def generate_answer(self, messages: list[dict[str, str]]) -> LLMRawAnswer:
         """Call Groq chat completions with JSON output and parse LLMRawAnswer."""
+        return self.generate_structured_output(messages, LLMRawAnswer)
+
+    def generate_structured_output(
+        self,
+        messages: list[dict[str, str]],
+        schema_cls: type[TModel],
+    ) -> TModel:
+        """Call Groq chat completions with JSON output and validate against a Pydantic schema."""
+        base_kwargs: dict[str, Any] = {
+            "model": self._model_name,
+            "messages": messages,
+            "temperature": self._temperature,
+            "max_completion_tokens": self._max_tokens,
+        }
+        if _is_reasoning_model(self._model_name):
+            base_kwargs["reasoning_effort"] = "low"
+
+        def _invoke(use_json_object: bool):
+            kwargs = dict(base_kwargs)
+            if use_json_object:
+                kwargs["response_format"] = {"type": "json_object"}
+            return self._client.chat.completions.create(**kwargs)
+
         try:
-            completion = self._client.chat.completions.create(
-                model=self._model_name,
-                messages=messages,  # type: ignore[arg-type]
-                temperature=self._temperature,
-                max_tokens=self._max_tokens,
-                response_format={"type": "json_object"},
-            )
+            try:
+                completion = _invoke(use_json_object=True)
+            except BadRequestError as exc:
+                safe_msg = _sanitize(str(exc), self._api_key)
+                if "json_validate_failed" not in safe_msg:
+                    raise
+                # Retry once without strict response_format when reasoning stalls JSON validation
+                completion = _invoke(use_json_object=False)
         except RateLimitError as exc:
             raise GroqRateLimitError(
                 f"Groq API rate limit exceeded: {_sanitize(str(exc), self._api_key)}"
@@ -109,14 +163,14 @@ class GroqAnswerClient:
             raise MalformedModelOutputError("Groq returned empty message content.")
 
         try:
-            parsed_json = json.loads(raw_content)
+            parsed_json = _parse_json_payload(raw_content)
         except json.JSONDecodeError as exc:
             raise MalformedModelOutputError(
                 f"Groq returned non-JSON output: {exc.msg}"
             ) from exc
 
         try:
-            return LLMRawAnswer.model_validate(parsed_json)
+            return schema_cls.model_validate(parsed_json)
         except ValidationError as exc:
             raise MalformedModelOutputError(
                 f"Groq JSON output failed schema validation: {exc.error_count()} error(s)."

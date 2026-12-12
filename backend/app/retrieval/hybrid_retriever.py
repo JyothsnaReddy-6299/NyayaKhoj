@@ -12,7 +12,12 @@ from app.retrieval.bm25_index import BM25IndexManager
 from app.retrieval.embeddings.base import EmbeddingProvider
 from app.retrieval.embeddings.factory import create_embedding_provider
 from app.retrieval.faiss_index import FaissIndexManager
-from app.retrieval.schemas import RetrievalMode, RetrievalResponseData, RetrievalResultItem
+from app.retrieval.schemas import (
+    RetrievalMode,
+    RetrievalResponseData,
+    RetrievalResultItem,
+    SearchFilters,
+)
 
 
 def reciprocal_rank_fusion(
@@ -65,16 +70,43 @@ class HybridRetriever:
         query: str,
         mode: RetrievalMode = "hybrid",
         top_k: int = 5,
+        filters: SearchFilters | None = None,
     ) -> RetrievalResponseData:
-        """Execute search in 'bm25', 'semantic', or 'hybrid' mode with exact page provenance."""
+        """Execute search in 'bm25', 'semantic', or 'hybrid' mode with pre-ranking filters."""
         started = time.perf_counter()
         cleaned_query = query.strip()
         if not cleaned_query:
             raise ValueError("Search query must not be blank.")
 
+        active_filters = filters if (filters is not None and not filters.is_empty()) else None
+        allowed_passage_ids: set[int] | None = None
+        index_metadata: dict[str, Any] = {}
+
+        if active_filters is not None:
+            with self._session_factory() as session:
+                allowed_passage_ids = PassageRepository(session).resolve_filtered_passage_ids(
+                    active_filters
+                )
+            index_metadata["filters_applied"] = active_filters.to_metadata_dict()
+            index_metadata["eligible_passage_count"] = (
+                len(allowed_passage_ids) if allowed_passage_ids is not None else None
+            )
+
+            # Empty eligible set returns 0 results without calling Gemini embeddings or scoring
+            if allowed_passage_ids is not None and len(allowed_passage_ids) == 0:
+                elapsed_ms = round((time.perf_counter() - started) * 1000.0, 2)
+                return RetrievalResponseData(
+                    query=cleaned_query,
+                    mode=mode,
+                    top_k=top_k,
+                    timing_ms=elapsed_ms,
+                    index_metadata=index_metadata,
+                    results=[],
+                    filters=active_filters,
+                )
+
         bm25_results: list[tuple[int, float]] = []
         semantic_results: list[tuple[int, float]] = []
-        index_metadata: dict[str, Any] = {}
 
         candidate_k = max(top_k * 4, 25) if mode == "hybrid" else top_k
 
@@ -83,6 +115,7 @@ class HybridRetriever:
                 cleaned_query,
                 top_k=candidate_k,
                 session_factory=self._session_factory,
+                allowed_passage_ids=allowed_passage_ids,
             )
             index_metadata["bm25"] = {
                 "index_version": bm25_manifest.get("index_version"),
@@ -100,6 +133,7 @@ class HybridRetriever:
                 expected_provider=provider.provider_name,
                 expected_model=provider.model_name,
                 expected_dim=provider.dimensions,
+                allowed_passage_ids=allowed_passage_ids,
             )
             index_metadata["faiss"] = {
                 "index_version": faiss_manifest.get("index_version"),
@@ -178,4 +212,5 @@ class HybridRetriever:
             timing_ms=elapsed_ms,
             index_metadata=index_metadata,
             results=hydrated,
+            filters=active_filters,
         )
