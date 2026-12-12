@@ -1,0 +1,149 @@
+"""Search endpoint supporting BM25, Gemini semantic search, and RRF hybrid retrieval."""
+
+import uuid
+from typing import Any
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel, Field, field_validator
+from sqlalchemy.exc import SQLAlchemyError
+
+from app.api.deps import get_hybrid_retriever
+from app.db.session import DatabaseNotConfiguredError
+from app.retrieval.embeddings.base import (
+    EmbeddingConfigError,
+    EmbeddingProviderError,
+    EmbeddingQuotaError,
+)
+from app.retrieval.exceptions import IndexMissingError, IndexStaleError
+from app.retrieval.hybrid_retriever import HybridRetriever
+from app.retrieval.schemas import RetrievalMode
+
+router = APIRouter(tags=["search"])
+
+
+class SearchRequest(BaseModel):
+    """Request payload for POST /api/v1/search."""
+
+    query: str = Field(..., min_length=1, max_length=1000)
+    mode: RetrievalMode = Field(default="hybrid")
+    top_k: int = Field(default=5, ge=1, le=50)
+
+    @field_validator("query")
+    @classmethod
+    def _validate_non_blank_query(cls, value: str) -> str:
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("Query must contain non-whitespace characters.")
+        return stripped
+
+
+class SearchResultItemResponse(BaseModel):
+    """Hydrated passage result with document metadata, page provenance, and ranking scores."""
+
+    passage_id: int
+    passage_text: str
+    document_id: uuid.UUID
+    original_filename: str
+    local_filename: str
+    court: str | None
+    year: int | None
+    bench: str | None
+    document_type: str
+    commercial_status: str
+    physical_page_numbers: list[int]
+    bm25_rank: int | None = None
+    bm25_score: float | None = None
+    semantic_rank: int | None = None
+    semantic_similarity: float | None = None
+    rrf_score: float | None = None
+
+
+class SearchResponse(BaseModel):
+    """Structured response payload for POST /api/v1/search."""
+
+    query: str
+    mode: RetrievalMode
+    top_k: int
+    total_results: int
+    timing_ms: float
+    index_metadata: dict[str, Any]
+    results: list[SearchResultItemResponse]
+
+
+@router.post("/search", response_model=SearchResponse, summary="Search legal passages")
+def search_passages(
+    payload: SearchRequest,
+    retriever: HybridRetriever = Depends(get_hybrid_retriever),
+) -> SearchResponse:
+    """Execute BM25, semantic, or hybrid RRF search across ingested passages."""
+    try:
+        result = retriever.search(
+            query=payload.query,
+            mode=payload.mode,
+            top_k=payload.top_k,
+        )
+    except DatabaseNotConfiguredError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        ) from exc
+    except SQLAlchemyError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database unavailable while hydrating search results.",
+        ) from exc
+    except IndexMissingError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        ) from exc
+    except IndexStaleError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=str(exc),
+        ) from exc
+    except EmbeddingConfigError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        ) from exc
+    except EmbeddingQuotaError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=str(exc),
+        ) from exc
+    except EmbeddingProviderError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=str(exc),
+        ) from exc
+
+    return SearchResponse(
+        query=result.query,
+        mode=result.mode,
+        top_k=result.top_k,
+        total_results=len(result.results),
+        timing_ms=result.timing_ms,
+        index_metadata=result.index_metadata,
+        results=[
+            SearchResultItemResponse(
+                passage_id=item.passage_id,
+                passage_text=item.passage_text,
+                document_id=item.document_id,
+                original_filename=item.original_filename,
+                local_filename=item.local_filename,
+                court=item.court,
+                year=item.year,
+                bench=item.bench,
+                document_type=item.document_type,
+                commercial_status=item.commercial_status,
+                physical_page_numbers=item.physical_page_numbers,
+                bm25_rank=item.bm25_rank,
+                bm25_score=item.bm25_score,
+                semantic_rank=item.semantic_rank,
+                semantic_similarity=item.semantic_similarity,
+                rrf_score=item.rrf_score,
+            )
+            for item in result.results
+        ],
+    )

@@ -1,0 +1,1 @@
+"""NyayaKhoj backend package."""
