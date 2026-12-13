@@ -322,13 +322,16 @@ export function App() {
               type="button"
               onClick={() => setAppSection('research')}
               aria-current={appSection === 'research' ? 'page' : undefined}
-              className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${
+              className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9B51]/60 ${
                 appSection === 'research'
-                  ? 'bg-brand text-white shadow-sm'
-                  : 'text-ink-secondary hover:bg-subtle hover:text-ink-primary'
+                  ? 'bg-[#25343F] text-white shadow-sm ring-1 ring-[#FF9B51]'
+                  : 'text-ink-secondary hover:bg-[#EAEFEF] hover:text-ink-primary'
               }`}
             >
-              <SearchIcon className="h-3.5 w-3.5" aria-hidden="true" />
+              <SearchIcon
+                className={`h-3.5 w-3.5 ${appSection === 'research' ? 'text-[#FF9B51]' : ''}`}
+                aria-hidden="true"
+              />
               <span>Legal Research</span>
             </button>
 
@@ -336,13 +339,16 @@ export function App() {
               type="button"
               onClick={() => setAppSection('compare')}
               aria-current={appSection === 'compare' ? 'page' : undefined}
-              className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${
+              className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9B51]/60 ${
                 appSection === 'compare'
-                  ? 'bg-brand text-white shadow-sm'
-                  : 'text-ink-secondary hover:bg-subtle hover:text-ink-primary'
+                  ? 'bg-[#25343F] text-white shadow-sm ring-1 ring-[#FF9B51]'
+                  : 'text-ink-secondary hover:bg-[#EAEFEF] hover:text-ink-primary'
               }`}
             >
-              <CompareColumnsIcon className="h-3.5 w-3.5" aria-hidden="true" />
+              <CompareColumnsIcon
+                className={`h-3.5 w-3.5 ${appSection === 'compare' ? 'text-[#FF9B51]' : ''}`}
+                aria-hidden="true"
+              />
               <span>Compare Judgments</span>
             </button>
 
@@ -350,13 +356,16 @@ export function App() {
               type="button"
               onClick={() => setAppSection('network')}
               aria-current={appSection === 'network' ? 'page' : undefined}
-              className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${
+              className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9B51]/60 ${
                 appSection === 'network'
-                  ? 'bg-brand text-white shadow-sm'
-                  : 'text-ink-secondary hover:bg-subtle hover:text-ink-primary'
+                  ? 'bg-[#25343F] text-white shadow-sm ring-1 ring-[#FF9B51]'
+                  : 'text-ink-secondary hover:bg-[#EAEFEF] hover:text-ink-primary'
               }`}
             >
-              <NetworkGraphIcon className="h-3.5 w-3.5" aria-hidden="true" />
+              <NetworkGraphIcon
+                className={`h-3.5 w-3.5 ${appSection === 'network' ? 'text-[#FF9B51]' : ''}`}
+                aria-hidden="true"
+              />
               <span>Precedent Network</span>
             </button>
           </nav>

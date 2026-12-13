@@ -51,7 +51,7 @@ function CitationCard({
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1 rounded-md bg-brand px-2 py-0.5 font-mono text-xs font-semibold text-white">
               <span>[{index + 1}]</span>
-              <span className="text-blue-200">·</span>
+              <span className="text-[#FF9B51]">·</span>
               <span>{cite.citation_id}</span>
             </span>
             <h3 className="break-all font-mono text-xs font-semibold text-ink-primary sm:text-[13px]">

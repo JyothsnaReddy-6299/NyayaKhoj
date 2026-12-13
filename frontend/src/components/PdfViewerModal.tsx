@@ -450,7 +450,7 @@ export function PdfViewerModal({ target, onClose }: PdfViewerModalProps) {
                     }`}
                   >
                     <span>Page {p.page_number}</span>
-                    <span className={isActive ? 'text-blue-100' : 'text-ink-secondary'}>
+                    <span className={isActive ? 'text-[#FF9B51]' : 'text-ink-secondary'}>
                       · {statusLabel}
                     </span>
                   </button>

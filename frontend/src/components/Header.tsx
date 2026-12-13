@@ -9,13 +9,13 @@ interface HeaderProps {
 
 export function Header({ isCheckingHealth, onRefresh }: HeaderProps) {
   return (
-    <header className="sticky top-0 z-20 border-b border-borderline bg-white">
+    <header className="sticky top-0 z-20 border-b border-[#BFC9D1]/30 bg-[#25343F] text-white shadow-sm">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#25343F] text-[#FF9B51] shadow-sm">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#FF9B51] text-[#25343F] shadow-sm">
             <ScaleEmblemIcon className="h-5 w-5" aria-hidden="true" />
           </div>
-          <span className="font-serif text-xl font-bold tracking-tight text-ink-primary">
+          <span className="font-serif text-xl font-bold tracking-tight text-white">
             NyayaKhoj
           </span>
         </div>
@@ -25,7 +25,7 @@ export function Header({ isCheckingHealth, onRefresh }: HeaderProps) {
           onClick={onRefresh}
           disabled={isCheckingHealth}
           aria-label="Refresh"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-borderline bg-white px-3 py-1.5 text-xs font-medium text-ink-secondary shadow-sm transition hover:border-slate-300 hover:bg-subtle hover:text-ink-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-[#BFC9D1]/40 bg-[#25343F] px-3 py-1.5 text-xs font-medium text-[#EAEFEF] shadow-sm transition hover:border-[#FF9B51] hover:bg-[#314452] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9B51]/60 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <RefreshIcon
             className={`h-3.5 w-3.5 ${isCheckingHealth ? 'animate-spin' : ''}`}

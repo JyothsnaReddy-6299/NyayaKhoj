@@ -667,14 +667,14 @@ export function PrecedentNetworkPage({
                     </p>
                   </div>
 
-                  <div className="rounded-lg border border-blue-200 bg-blue-50/60 p-2.5">
-                    <p className="text-[10px] font-semibold uppercase tracking-wide text-blue-800">
+                  <div className="rounded-lg border border-brand-border bg-brand-soft/70 p-2.5">
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-[#25343F]">
                       Outgoing (Cited)
                     </p>
-                    <p className="mt-0.5 text-lg font-bold text-blue-950 tabular-nums-data">
+                    <p className="mt-0.5 text-lg font-bold text-[#25343F] tabular-nums-data">
                       {selectedOutgoingEdges.length}
                     </p>
-                    <p className="text-[10px] text-blue-800 tabular-nums-data">
+                    <p className="text-[10px] text-ink-secondary tabular-nums-data">
                       {selectedNode.outgoing_citation_count} total refs ({selectedNode.unresolved_citation_count} external)
                     </p>
                   </div>

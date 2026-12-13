@@ -561,8 +561,8 @@ export function SearchFiltersBar({
                 key={opt.value}
                 className={`relative rounded-lg border p-3 transition ${
                   active
-                    ? 'border-brand bg-brand-soft/60 ring-1 ring-brand/25'
-                    : 'border-borderline bg-subtle hover:border-slate-300 hover:bg-white'
+                    ? 'border-[#FF9B51] bg-[#FFF3E8] ring-1 ring-[#FF9B51]/45'
+                    : 'border-borderline bg-subtle hover:border-[#25343F]/40 hover:bg-white'
                 }`}
               >
                 <div className="flex items-start justify-between gap-1.5">
@@ -575,7 +575,7 @@ export function SearchFiltersBar({
                   >
                     <span
                       className={`block text-xs font-semibold ${
-                        active ? 'text-brand' : 'text-ink-primary'
+                        active ? 'text-[#25343F]' : 'text-ink-primary'
                       }`}
                     >
                       {opt.label}
