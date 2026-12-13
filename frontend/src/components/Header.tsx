@@ -9,13 +9,13 @@ interface HeaderProps {
 
 export function Header({ isCheckingHealth, onRefresh }: HeaderProps) {
   return (
-    <header className="sticky top-0 z-20 border-b border-[#BFC9D1]/30 bg-[#25343F] text-white shadow-sm">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-20 border-b border-[#BFC9D1]/25 bg-[#25343F] text-white shadow-sm">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-2.5 sm:px-6 lg:px-8">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#FF9B51] text-[#25343F] shadow-sm">
-            <ScaleEmblemIcon className="h-5 w-5" aria-hidden="true" />
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#FF9B51] text-[#25343F] shadow-sm">
+            <ScaleEmblemIcon className="h-4 w-4" aria-hidden="true" />
           </div>
-          <span className="font-serif text-xl font-bold tracking-tight text-white">
+          <span className="font-serif text-lg font-bold tracking-tight text-white">
             NyayaKhoj
           </span>
         </div>

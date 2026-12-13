@@ -35,8 +35,7 @@ export function AnswerPanel({ qaResult, qaError, isLoading }: AnswerPanelProps) 
           <div className="h-20 w-full rounded-lg bg-slate-100" />
         </div>
         <p className="mt-4 text-xs text-ink-muted">
-          Synthesizing answer from retrieved passages and running deterministic substring &amp; page
-          verification against PostgreSQL...
+          Generating grounded answer and verifying citations...
         </p>
       </section>
     );
@@ -66,39 +65,10 @@ export function AnswerPanel({ qaResult, qaError, isLoading }: AnswerPanelProps) 
 
   if (!qaResult) {
     return (
-      <section className="rounded-xl border border-dashed border-slate-300 bg-white p-6 shadow-card">
-        <div className="flex items-center gap-2">
-          <SparkDocumentIcon className="h-4 w-4 text-brand" aria-hidden="true" />
-          <h2 className="font-serif text-lg font-bold text-ink-primary">
-            AI Legal Answer Workspace
-          </h2>
-        </div>
-        <p className="mt-2.5 text-sm leading-relaxed text-ink-secondary">
-          Click <strong className="font-semibold text-ink-primary">Search &amp; Answer</strong> to
-          generate a structured legal synthesis with deterministic exact-substring citation checks,
-          or use <strong className="font-semibold text-ink-primary">Search Passages</strong> for
-          retrieval without LLM synthesis.
+      <section className="rounded-xl border border-dashed border-borderline bg-white px-4 py-5 text-center shadow-card">
+        <p className="text-xs font-medium text-ink-secondary">
+          Grounded answer and verified citations will appear here.
         </p>
-        <div className="mt-4 grid grid-cols-1 gap-2.5 border-t border-borderline pt-4 text-xs text-ink-secondary sm:grid-cols-3">
-          <div className="rounded-lg bg-subtle p-3 ring-1 ring-borderline">
-            <span className="font-semibold text-ink-primary">Evidence-Only Prompting</span>
-            <p className="mt-1 leading-relaxed">
-              Groq receives only retrieved judgment excerpts, isolated from instructions.
-            </p>
-          </div>
-          <div className="rounded-lg bg-subtle p-3 ring-1 ring-borderline">
-            <span className="font-semibold text-ink-primary">Deterministic Verification</span>
-            <p className="mt-1 leading-relaxed">
-              Every quote must match PostgreSQL passage text and physical PDF page spans verbatim.
-            </p>
-          </div>
-          <div className="rounded-lg bg-subtle p-3 ring-1 ring-borderline">
-            <span className="font-semibold text-ink-primary">Explicit Abstention</span>
-            <p className="mt-1 leading-relaxed">
-              Out-of-corpus or unsupported questions abstain cleanly rather than guessing.
-            </p>
-          </div>
-        </div>
       </section>
     );
   }
@@ -119,22 +89,16 @@ export function AnswerPanel({ qaResult, qaError, isLoading }: AnswerPanelProps) 
   return (
     <section
       aria-label="Grounded legal research answer"
-      className="rounded-xl border border-borderline bg-white p-5 shadow-card sm:p-6"
+      className="rounded-xl border border-borderline bg-white p-4 shadow-card sm:p-5"
     >
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-borderline pb-4">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="font-serif text-xl font-bold text-ink-primary">
-              Grounded Answer
-            </h2>
-            <span className="rounded border border-borderline bg-subtle px-2 py-0.5 text-[11px] font-medium text-ink-secondary">
-              AI Synthesis · Verify Against Cited Passages
-            </span>
-          </div>
-          <p className="mt-1 text-xs text-ink-muted">
-            Research assistance only — not a substitute for independent legal judgment or formal
-            counsel.
-          </p>
+      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-borderline pb-3.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="font-serif text-lg font-bold text-ink-primary">
+            Grounded Answer
+          </h2>
+          <span className="text-[11px] text-ink-muted">
+            Verify against cited passages
+          </span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
@@ -255,11 +219,11 @@ export function AnswerPanel({ qaResult, qaError, isLoading }: AnswerPanelProps) 
         )}
 
         {qaResult.limitations.length > 0 && (
-          <div className="rounded-lg border border-borderline bg-subtle p-4">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-secondary">
-              Limitations &amp; Corpus Caveats
+          <div className="border-t border-borderline pt-3">
+            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+              Limitations
             </h3>
-            <ul className="mt-2 list-disc space-y-1.5 pl-4 text-xs leading-relaxed text-ink-secondary">
+            <ul className="mt-1.5 list-disc space-y-1 pl-4 text-xs leading-relaxed text-ink-secondary">
               {qaResult.limitations.map((lim, idx) => (
                 <li key={idx}>{lim}</li>
               ))}
@@ -268,44 +232,15 @@ export function AnswerPanel({ qaResult, qaError, isLoading }: AnswerPanelProps) 
         )}
       </div>
 
-      <dl className="mt-5 grid grid-cols-2 gap-3 border-t border-borderline pt-4 text-xs sm:grid-cols-5">
-        <div>
-          <dt className="text-ink-muted">Retrieval Mode</dt>
-          <dd className="mt-0.5 font-semibold uppercase text-ink-primary">
-            {qaResult.retrieval_mode}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-ink-muted">Passages Supplied</dt>
-          <dd className="mt-0.5 font-semibold tabular-nums-data text-ink-primary">
-            {qaResult.passages_supplied}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-ink-muted">Fallback Used</dt>
-          <dd className="mt-0.5 font-semibold text-ink-primary">
-            {qaResult.fallback_used ? 'Yes (Disclosed)' : 'No'}
-          </dd>
-        </div>
-        <div className="min-w-0">
-          <dt className="text-ink-muted">LLM Model</dt>
-          <dd className="mt-0.5 truncate font-mono text-[11px] font-medium text-ink-primary">
-            {qaResult.model_name}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-ink-muted">QA Latency</dt>
-          <dd className="mt-0.5 font-semibold tabular-nums-data text-ink-primary">
-            {qaResult.latency_ms} ms
-          </dd>
-        </div>
-        <div>
-          <dt className="text-ink-muted">Scope Filters</dt>
-          <dd className="mt-0.5 font-semibold text-ink-primary">
-            {activeFilterCount > 0 ? `${activeFilterCount} active` : 'Unfiltered'}
-          </dd>
-        </div>
-      </dl>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-borderline pt-3 text-[11px] text-ink-muted">
+        <span className="tabular-nums-data">
+          {qaResult.retrieval_mode.toUpperCase()} · {qaResult.passages_supplied} passage
+          {qaResult.passages_supplied === 1 ? '' : 's'}
+          {qaResult.fallback_used ? ' · BM25 fallback' : ''}
+          {activeFilterCount > 0 ? ` · ${activeFilterCount} filter${activeFilterCount === 1 ? '' : 's'}` : ''}
+        </span>
+        <span>Research assistance only; verify cited authorities independently.</span>
+      </div>
     </section>
   );
 }

@@ -481,8 +481,26 @@ def test_graph_and_document_citations_endpoints(monkeypatch) -> None:
                 return [occ_resolved]
             return []
 
+    class _FakeTreatmentRepo:
+        def __init__(self, _s) -> None:
+            pass
+
+        def summarize_edges(self, _edges):
+            return {}
+
+        def get_corpus_stats(self):
+            return {
+                "total_resolved_occurrences": 1,
+                "completed_verified": 0,
+                "insufficient_evidence": 0,
+                "failed": 0,
+                "pending": 1,
+                "by_treatment_type": {},
+            }
+
     monkeypatch.setattr("app.api.v1.citations.DocumentRepository", _FakeDocRepo)
     monkeypatch.setattr("app.api.v1.citations.CitationRepository", _FakeCitRepo)
+    monkeypatch.setattr("app.api.v1.citations.CitationTreatmentRepository", _FakeTreatmentRepo)
     monkeypatch.setattr("app.api.v1.documents.DocumentRepository", _FakeDocRepo)
     monkeypatch.setattr("app.api.v1.documents.CitationRepository", _FakeCitRepo)
 

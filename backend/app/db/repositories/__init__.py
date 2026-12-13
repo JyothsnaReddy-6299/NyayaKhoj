@@ -9,10 +9,12 @@ from app.db.repositories.ingestion_run_repository import IngestionRunRepository
 from app.db.repositories.passage_embedding_repository import PassageEmbeddingRepository
 from app.db.repositories.passage_repository import PassageRepository
 from app.db.repositories.qa_repository import QARepository
+from app.db.repositories.treatment_repository import CitationTreatmentRepository
 
 __all__ = [
     "BaseRepository",
     "CitationRepository",
+    "CitationTreatmentRepository",
     "DocumentMetadataRepository",
     "DocumentPageRepository",
     "DocumentRepository",

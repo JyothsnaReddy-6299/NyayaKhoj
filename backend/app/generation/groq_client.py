@@ -80,7 +80,7 @@ class GroqAnswerClient:
         self._model_name = model_name.strip()
         self._temperature = temperature
         self._max_tokens = max_tokens
-        self._client = Groq(api_key=self._api_key)
+        self._client = Groq(api_key=self._api_key, timeout=45.0)
 
     @property
     def model_name(self) -> str:
@@ -98,13 +98,16 @@ class GroqAnswerClient:
         self,
         messages: list[dict[str, str]],
         schema_cls: type[TModel],
+        *,
+        max_tokens: int | None = None,
     ) -> TModel:
         """Call Groq chat completions with JSON output and validate against a Pydantic schema."""
+        effective_max_tokens = max_tokens or self._max_tokens
         base_kwargs: dict[str, Any] = {
             "model": self._model_name,
             "messages": messages,
             "temperature": self._temperature,
-            "max_completion_tokens": self._max_tokens,
+            "max_completion_tokens": effective_max_tokens,
         }
         if _is_reasoning_model(self._model_name):
             base_kwargs["reasoning_effort"] = "low"
@@ -157,6 +160,11 @@ class GroqAnswerClient:
         choices = getattr(completion, "choices", None) or []
         if not choices or not getattr(choices[0], "message", None):
             raise MalformedModelOutputError("Groq returned an empty completion without choices.")
+
+        if getattr(choices[0], "finish_reason", None) == "length":
+            raise MalformedModelOutputError(
+                "Groq response was truncated before completion (finish_reason='length')."
+            )
 
         raw_content = choices[0].message.content
         if not raw_content or not raw_content.strip():

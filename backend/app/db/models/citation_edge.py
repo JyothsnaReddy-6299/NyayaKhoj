@@ -21,6 +21,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db.base import Base, TimestampMixin
 
 if TYPE_CHECKING:
+    from app.db.models.citation_treatment import CitationTreatment
     from app.db.models.document import Document
     from app.db.models.extracted_citation import ExtractedCitation
 
@@ -77,6 +78,11 @@ class CitationEdge(TimestampMixin, Base):
         "ExtractedCitation",
         back_populates="graph_edge",
         foreign_keys="ExtractedCitation.graph_edge_id",
+    )
+    treatments: Mapped[list[CitationTreatment]] = relationship(
+        "CitationTreatment",
+        back_populates="citation_edge",
+        foreign_keys="CitationTreatment.citation_edge_id",
     )
 
     __table_args__ = (

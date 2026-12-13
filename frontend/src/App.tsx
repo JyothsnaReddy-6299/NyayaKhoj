@@ -20,7 +20,6 @@ import {
 } from './components/RecentResearchPanel';
 import { ResearchWorkspace } from './components/ResearchWorkspace';
 import {
-  SearchFiltersBar,
   filtersEqual,
   normalizeFiltersPayload,
 } from './components/SearchFiltersBar';
@@ -312,7 +311,7 @@ export function App() {
         }}
       />
 
-      <main className="mx-auto max-w-7xl space-y-5 px-4 py-5 sm:px-6 lg:px-8">
+      <main className="mx-auto max-w-7xl space-y-3.5 px-4 py-3.5 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <nav
             aria-label="Primary application modes"
@@ -322,7 +321,7 @@ export function App() {
               type="button"
               onClick={() => setAppSection('research')}
               aria-current={appSection === 'research' ? 'page' : undefined}
-              className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9B51]/60 ${
+              className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9B51]/60 ${
                 appSection === 'research'
                   ? 'bg-[#25343F] text-white shadow-sm ring-1 ring-[#FF9B51]'
                   : 'text-ink-secondary hover:bg-[#EAEFEF] hover:text-ink-primary'
@@ -339,7 +338,7 @@ export function App() {
               type="button"
               onClick={() => setAppSection('compare')}
               aria-current={appSection === 'compare' ? 'page' : undefined}
-              className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9B51]/60 ${
+              className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9B51]/60 ${
                 appSection === 'compare'
                   ? 'bg-[#25343F] text-white shadow-sm ring-1 ring-[#FF9B51]'
                   : 'text-ink-secondary hover:bg-[#EAEFEF] hover:text-ink-primary'
@@ -356,7 +355,7 @@ export function App() {
               type="button"
               onClick={() => setAppSection('network')}
               aria-current={appSection === 'network' ? 'page' : undefined}
-              className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9B51]/60 ${
+              className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9B51]/60 ${
                 appSection === 'network'
                   ? 'bg-[#25343F] text-white shadow-sm ring-1 ring-[#FF9B51]'
                   : 'text-ink-secondary hover:bg-[#EAEFEF] hover:text-ink-primary'
@@ -386,124 +385,126 @@ export function App() {
           />
         </div>
 
-        <div className={appSection === 'research' ? 'space-y-5' : 'hidden'}>
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:items-stretch">
-          <div className="min-w-0">
-            <SearchFiltersBar
-              filters={filters}
-              facets={facets}
-              facetsLoading={facetsLoading}
-              facetsError={facetsError}
-              mode={mode}
-              isBusy={isSearching || isAnswering}
-              onFiltersChange={setFilters}
-              onModeChange={setMode}
-              onRetryFacets={() => void loadFacets()}
-            />
-          </div>
-
-          <div className="min-w-0">
-            <ResearchWorkspace
-              query={query}
-              mode={mode}
-              topK={topK}
-              allowBm25Fallback={allowBm25Fallback}
-              isSearching={isSearching}
-              isAnswering={isAnswering}
-              historyCount={recentEntries.length}
-              showHistory={showHistory}
-              onQueryChange={setQuery}
-              onTopKChange={setTopK}
-              onAllowFallbackChange={setAllowBm25Fallback}
-              onToggleHistory={() => setShowHistory((prev) => !prev)}
-              onAskAndSearch={() => void handleAskAndSearch()}
-              onSearchOnly={() => void handleSearchOnly()}
-            />
-          </div>
-        </div>
-
-        {showHistory && (
-          <RecentResearchPanel
-            entries={recentEntries}
-            onRestoreEntry={handleRestoreEntry}
-            onClearHistory={handleClearHistory}
-            onClose={() => setShowHistory(false)}
+        <div className={appSection === 'research' ? 'space-y-4' : 'hidden'}>
+          <ResearchWorkspace
+            query={query}
+            mode={mode}
+            topK={topK}
+            allowBm25Fallback={allowBm25Fallback}
+            filters={filters}
+            facets={facets}
+            facetsLoading={facetsLoading}
+            facetsError={facetsError}
+            isSearching={isSearching}
+            isAnswering={isAnswering}
+            historyCount={recentEntries.length}
+            showHistory={showHistory}
+            onQueryChange={setQuery}
+            onModeChange={setMode}
+            onTopKChange={setTopK}
+            onAllowFallbackChange={setAllowBm25Fallback}
+            onFiltersChange={setFilters}
+            onRetryFacets={() => void loadFacets()}
+            onToggleHistory={() => setShowHistory((prev) => !prev)}
+            onAskAndSearch={() => void handleAskAndSearch()}
+            onSearchOnly={() => void handleSearchOnly()}
           />
-        )}
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <nav
-            aria-label="Workspace views"
-            className="flex flex-wrap items-center gap-1 rounded-lg border border-borderline bg-white p-1 shadow-card"
-          >
-            {viewTabs.map((item) => {
-              const active = activeView === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setActiveView(item.id)}
-                  aria-current={active ? 'page' : undefined}
-                  className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${
-                    active
-                      ? 'bg-brand-soft text-brand ring-1 ring-brand-border'
-                      : 'text-ink-secondary hover:bg-subtle hover:text-ink-primary'
-                  }`}
+          {showHistory && (
+            <RecentResearchPanel
+              entries={recentEntries}
+              onRestoreEntry={handleRestoreEntry}
+              onClearHistory={handleClearHistory}
+              onClose={() => setShowHistory(false)}
+            />
+          )}
+
+          {!isSearching &&
+          !isAnswering &&
+          !searchResult &&
+          !qaResult &&
+          !searchError &&
+          !qaError ? (
+            <div className="rounded-xl border border-dashed border-borderline bg-white/80 px-4 py-5 text-center text-xs font-medium text-ink-secondary">
+              Search results will appear here.
+            </div>
+          ) : (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <nav
+                  aria-label="Workspace views"
+                  className="flex flex-wrap items-center gap-1 rounded-lg border border-borderline bg-white p-1 shadow-card"
                 >
-                  <span>{item.label}</span>
-                  {item.count !== undefined && (
-                    <span
-                      className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums-data ${
-                        active ? 'bg-brand text-white' : 'bg-slate-200/80 text-ink-secondary'
-                      }`}
-                    >
-                      {item.count}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </nav>
-        </div>
+                  {viewTabs.map((item) => {
+                    const active = activeView === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setActiveView(item.id)}
+                        aria-current={active ? 'page' : undefined}
+                        className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9B51] ${
+                          active
+                            ? 'bg-[#25343F] text-white ring-1 ring-[#FF9B51]'
+                            : 'text-ink-secondary hover:bg-subtle hover:text-ink-primary'
+                        }`}
+                      >
+                        <span>{item.label}</span>
+                        {item.count !== undefined && (
+                          <span
+                            className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums-data ${
+                              active ? 'bg-[#FF9B51] text-[#25343F]' : 'bg-slate-200/80 text-ink-secondary'
+                            }`}
+                          >
+                            {item.count}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </nav>
+              </div>
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          {showAnswerColumn && (
-            <div
-              className={`min-w-0 space-y-6 ${
-                activeView === 'answer' ? 'lg:col-span-12' : 'lg:col-span-7'
-              }`}
-            >
-              <AnswerPanel
-                qaResult={qaResult}
-                qaError={qaError}
-                isLoading={isAnswering}
-              />
-              {!qaError && (
-                <CitationPanel
-                  citations={qaResult?.citations ?? []}
-                  hasQaResult={qaResult !== null}
-                  abstained={qaResult?.abstained ?? false}
-                  selectedPassageId={selectedPassageId}
-                  onSelectPassage={handleSelectPassage}
-                  onOpenPdf={setPdfViewerTarget}
-                />
-              )}
-            </div>
-          )}
+              <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+                {showAnswerColumn && (
+                  <div
+                    className={`min-w-0 space-y-5 ${
+                      activeView === 'answer' ? 'lg:col-span-12' : 'lg:col-span-7'
+                    }`}
+                  >
+                    <AnswerPanel
+                      qaResult={qaResult}
+                      qaError={qaError}
+                      isLoading={isAnswering}
+                    />
+                    {!qaError && (
+                      <CitationPanel
+                        citations={qaResult?.citations ?? []}
+                        hasQaResult={qaResult !== null}
+                        abstained={qaResult?.abstained ?? false}
+                        selectedPassageId={selectedPassageId}
+                        onSelectPassage={handleSelectPassage}
+                        onOpenPdf={setPdfViewerTarget}
+                      />
+                    )}
+                  </div>
+                )}
 
-          {showPassagesColumn && (
-            <div className={`min-w-0 ${activeView === 'passages' ? 'lg:col-span-12' : 'lg:col-span-5'}`}>
-              <PassagesPanel
-                searchResult={searchResult}
-                searchError={searchError}
-                isLoading={isSearching}
-                selectedPassageId={selectedPassageId}
-                citedPassageIds={citedPassageIds}
-                onOpenPdf={setPdfViewerTarget}
-              />
-            </div>
+                {showPassagesColumn && (
+                  <div className={`min-w-0 ${activeView === 'passages' ? 'lg:col-span-12' : 'lg:col-span-5'}`}>
+                    <PassagesPanel
+                      searchResult={searchResult}
+                      searchError={searchError}
+                      isLoading={isSearching}
+                      selectedPassageId={selectedPassageId}
+                      citedPassageIds={citedPassageIds}
+                      onOpenPdf={setPdfViewerTarget}
+                    />
+                  </div>
+                )}
+              </div>
+            </>
           )}
-        </div>
         </div>
       </main>
 

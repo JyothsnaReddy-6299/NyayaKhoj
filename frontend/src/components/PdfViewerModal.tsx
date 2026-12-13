@@ -112,8 +112,19 @@ export function PdfViewerModal({ target, onClose }: PdfViewerModalProps) {
     setIsLoadingHighlights(true);
     setHighlightError(null);
 
+    const pdfjsAssetsBase = new URL(
+      `${import.meta.env.BASE_URL.replace(/\/?$/, '/')}pdfjs/`,
+      window.location.origin,
+    ).href;
+
     const loadingTask = pdfjsLib.getDocument({
       url: getDocumentPdfUrl(target.documentId),
+      cMapUrl: `${pdfjsAssetsBase}cmaps/`,
+      cMapPacked: true,
+      standardFontDataUrl: `${pdfjsAssetsBase}standard_fonts/`,
+      iccUrl: `${pdfjsAssetsBase}iccs/`,
+      wasmUrl: `${pdfjsAssetsBase}wasm/`,
+      useWorkerFetch: true,
       disableRange: false,
       disableStream: false,
     });
@@ -126,17 +137,14 @@ export function PdfViewerModal({ target, onClose }: PdfViewerModalProps) {
         setPdfDoc(loadedPdf);
         setNumPages(loadedPdf.numPages);
         setCurrentPage((prev) => Math.max(1, Math.min(prev, loadedPdf.numPages)));
+        setIsLoadingPdf(false);
       })
       .catch((err: unknown) => {
         if (cancelled) return;
         setPdfError(
           formatErrorMessage(err, 'Unable to load the original judgment PDF from the backend.'),
         );
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setIsLoadingPdf(false);
-        }
+        setIsLoadingPdf(false);
       });
 
     if (target.passageId !== undefined && target.passageId >= 1) {
@@ -186,7 +194,7 @@ export function PdfViewerModal({ target, onClose }: PdfViewerModalProps) {
 
   // Render active PDF page to canvas
   useEffect(() => {
-    if (!pdfDoc || numPages === 0 || currentPage < 1 || currentPage > numPages) {
+    if (isLoadingPdf || !pdfDoc || numPages === 0 || currentPage < 1 || currentPage > numPages) {
       return;
     }
 
@@ -213,13 +221,15 @@ export function PdfViewerModal({ target, onClose }: PdfViewerModalProps) {
         const context = canvas.getContext('2d');
         if (!context) return;
 
-        context.setTransform(dpr, 0, 0, dpr, 0, 0);
+        context.setTransform(1, 0, 0, 1, 0, 0);
+        context.clearRect(0, 0, canvas.width, canvas.height);
         setViewportDims({ width: viewport.width, height: viewport.height });
 
         renderTask = page.render({
           canvasContext: context,
           canvas,
           viewport,
+          transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : undefined,
         });
         await renderTask.promise;
         if (!cancelled) {
@@ -246,7 +256,7 @@ export function PdfViewerModal({ target, onClose }: PdfViewerModalProps) {
         renderTask.cancel();
       }
     };
-  }, [pdfDoc, numPages, currentPage, zoom]);
+  }, [isLoadingPdf, pdfDoc, numPages, currentPage, zoom]);
 
   const activePageHighlight: PageHighlightItem | null = useMemo(() => {
     if (!highlights) return null;

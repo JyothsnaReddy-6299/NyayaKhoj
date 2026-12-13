@@ -25,6 +25,7 @@ from app.db.models.enums import CitationResolutionStatus
 
 if TYPE_CHECKING:
     from app.db.models.citation_edge import CitationEdge
+    from app.db.models.citation_treatment import CitationTreatment
     from app.db.models.document import Document
     from app.db.models.passage import Passage
 
@@ -113,6 +114,13 @@ class ExtractedCitation(TimestampMixin, Base):
     source_passage: Mapped[Passage | None] = relationship(
         "Passage",
         foreign_keys=[source_passage_id],
+    )
+    treatment: Mapped[CitationTreatment | None] = relationship(
+        "CitationTreatment",
+        back_populates="extracted_citation",
+        foreign_keys="CitationTreatment.extracted_citation_id",
+        uselist=False,
+        cascade="all, delete-orphan",
     )
 
     __table_args__ = (

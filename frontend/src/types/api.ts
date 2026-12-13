@@ -335,6 +335,90 @@ export interface CitationGraphNode {
   unresolved_citation_count: number;
 }
 
+export type TreatmentType =
+  | 'FOLLOWED'
+  | 'APPLIED'
+  | 'AFFIRMED'
+  | 'DISTINGUISHED'
+  | 'DOUBTED'
+  | 'QUESTIONED'
+  | 'OVERRULED'
+  | 'REVERSED'
+  | 'REFERRED'
+  | 'CITED_WITHOUT_TREATMENT'
+  | 'UNCLEAR';
+
+export type TreatmentAnalysisStatus =
+  | 'pending'
+  | 'completed'
+  | 'insufficient_evidence'
+  | 'failed';
+
+export interface EdgeTreatmentSummary {
+  edge_id: string;
+  source_document_id: string;
+  target_document_id: string;
+  total_resolved_occurrences: number;
+  verified_occurrence_count: number;
+  insufficient_evidence_count: number;
+  failed_count: number;
+  pending_count: number;
+  treatment_breakdown: Record<string, number>;
+  verified_treatments: string[];
+  has_multiple_treatments: boolean;
+  dominant_treatment: TreatmentType | null;
+  analysis_coverage: string;
+}
+
+export interface CorpusTreatmentStats {
+  total_resolved_occurrences: number;
+  completed_verified: number;
+  insufficient_evidence: number;
+  failed: number;
+  pending: number;
+  by_treatment_type: Record<string, number>;
+}
+
+export interface TreatmentOccurrenceRecord {
+  treatment_id: string;
+  extracted_citation_id: string;
+  citation_edge_id: string | null;
+  source_document_id: string;
+  source_filename: string | null;
+  source_case_title: string | null;
+  target_document_id: string;
+  target_filename: string | null;
+  target_case_title: string | null;
+  original_citation_text: string | null;
+  normalized_citation: string | null;
+  cited_case_title: string | null;
+  source_passage_id: number | null;
+  source_page_numbers: number[];
+  treatment_type: TreatmentType;
+  analysis_status: TreatmentAnalysisStatus;
+  evidence_quotation: string | null;
+  rationale: string | null;
+  confidence: number | null;
+  verification_passed: boolean;
+  rejection_reason: string | null;
+  error_detail: string | null;
+  model_provider: string | null;
+  model_name: string | null;
+  analyzed_at: string | null;
+}
+
+export interface EdgeTreatmentsResponse {
+  edge_id: string;
+  source_document_id: string;
+  target_document_id: string;
+  source_filename: string;
+  target_filename: string;
+  mention_count: number;
+  summary: EdgeTreatmentSummary;
+  occurrences: TreatmentOccurrenceRecord[];
+  disclaimer: string;
+}
+
 export interface CitationGraphEdge {
   edge_id: string;
   source_document_id: string;
@@ -346,6 +430,7 @@ export interface CitationGraphEdge {
   source_page_numbers: number[];
   resolution_method: string;
   confidence: number | null;
+  treatment_summary?: EdgeTreatmentSummary | null;
 }
 
 export interface CitationGraphStats {
@@ -360,6 +445,7 @@ export interface CitationGraphResponse {
   nodes: CitationGraphNode[];
   edges: CitationGraphEdge[];
   stats: CitationGraphStats;
+  treatment_stats?: CorpusTreatmentStats | null;
   limit: number;
   disclaimer: string;
 }

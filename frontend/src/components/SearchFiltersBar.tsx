@@ -2,41 +2,10 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type {
   CommercialStatusValue,
   DocumentTypeValue,
-  RetrievalMode,
   SearchFilterFacetsResponse,
   SearchFilters,
 } from '../types/api';
-import { ChevronDownIcon, CloseIcon, FilterSlidersIcon, RefreshIcon } from './Icons';
-import { InfoTooltip } from './Tooltip';
-
-const MODE_OPTIONS: Array<{
-  value: RetrievalMode;
-  label: string;
-  summary: string;
-  tooltip: string;
-}> = [
-  {
-    value: 'hybrid',
-    label: 'Hybrid (RRF)',
-    summary: 'Exact keywords + semantic meaning',
-    tooltip:
-      'Combines BM25 keyword rankings and Gemini FAISS vector rankings using Reciprocal Rank Fusion (k=60) without mixing incompatible raw score scales.',
-  },
-  {
-    value: 'bm25',
-    label: 'BM25 Keyword',
-    summary: 'Statutes, sections & case numbers',
-    tooltip:
-      'Lexical retrieval tuned to preserve Indian legal citations, section numbers (e.g., Section 34, 29A), and party names.',
-  },
-  {
-    value: 'semantic',
-    label: 'Semantic Vector',
-    summary: 'Conceptual legal similarity',
-    tooltip:
-      'Embeds your query with Gemini (gemini-embedding-001) and searches normalized FAISS vectors for conceptually related passages.',
-  },
-];
+import { ChevronDownIcon, CloseIcon, RefreshIcon } from './Icons';
 
 const DOC_TYPE_LABELS: Record<string, string> = {
   unknown: 'Unknown (Unclassified)',
@@ -239,10 +208,9 @@ interface SearchFiltersBarProps {
   facets: SearchFilterFacetsResponse | null;
   facetsLoading: boolean;
   facetsError: string | null;
-  mode: RetrievalMode;
+  isExpanded: boolean;
   isBusy: boolean;
   onFiltersChange: (next: SearchFilters) => void;
-  onModeChange: (mode: RetrievalMode) => void;
   onRetryFacets: () => void;
 }
 
@@ -251,17 +219,11 @@ export function SearchFiltersBar({
   facets,
   facetsLoading,
   facetsError,
-  mode,
+  isExpanded,
   isBusy,
   onFiltersChange,
-  onModeChange,
   onRetryFacets,
 }: SearchFiltersBarProps) {
-  const [isExpanded, setIsExpanded] = useState<boolean>(() =>
-    typeof window !== 'undefined' ? window.innerWidth >= 768 : true,
-  );
-
-  const activeCount = countActiveFilters(filters);
 
   const toggleItem = <K extends keyof Omit<SearchFilters, 'filename_contains'>>(
     key: K,
@@ -368,166 +330,115 @@ export function SearchFiltersBar({
       : []),
   ];
 
+  if (!isExpanded && activeChips.length === 0) {
+    return null;
+  }
+
   return (
-    <section
-      aria-label="Advanced legal filters"
-      className="flex h-full flex-col rounded-xl border border-borderline bg-white p-5 shadow-card sm:p-6"
-    >
-      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-borderline pb-4">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <FilterSlidersIcon className="h-4 w-4 text-brand" aria-hidden="true" />
-            <h2 className="font-serif text-lg font-bold text-ink-primary">
-              Advanced Legal Filters
-            </h2>
-            {activeCount > 0 && (
-              <span className="rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-semibold tabular-nums-data text-brand ring-1 ring-brand-border">
-                {activeCount} active
-              </span>
-            )}
-          </div>
-          <p className="mt-0.5 text-xs leading-relaxed text-ink-secondary sm:text-sm">
-            Narrow the corpus scope by court, year, bench, classification, or filename before retrieval.
-          </p>
-          {facetsLoading && (
-            <span className="mt-1 inline-block text-[11px] text-ink-muted">
-              Loading live corpus facets...
-            </span>
-          )}
-        </div>
-
-        <div className="flex items-center gap-2">
-          {activeCount > 0 && (
-            <button
-              type="button"
-              disabled={isBusy}
-              onClick={clearAllFilters}
-              className="rounded-md px-2 py-1 text-xs font-medium text-brand transition hover:bg-brand-soft disabled:opacity-50"
-            >
-              Clear All Filters
-            </button>
-          )}
-          <button
-            type="button"
-            aria-expanded={isExpanded}
-            onClick={() => setIsExpanded((prev) => !prev)}
-            className="inline-flex items-center gap-1 rounded-md border border-borderline bg-subtle px-2.5 py-1 text-xs font-medium text-ink-secondary transition hover:bg-white hover:text-ink-primary md:hidden"
-          >
-            <span>
-              {isExpanded ? 'Hide' : `Filters${activeCount > 0 ? ` (${activeCount} active)` : ''}`}
-            </span>
-            <ChevronDownIcon
-              className={`h-3.5 w-3.5 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
-              aria-hidden="true"
-            />
-          </button>
-        </div>
-      </div>
-
-      {facetsError && (
-        <div
-          role="status"
-          className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50/80 px-3 py-2 text-xs text-amber-950"
-        >
-          <span>Unable to load filter options ({facetsError}). Unfiltered search still works.</span>
-          <button
-            type="button"
-            onClick={onRetryFacets}
-            className="inline-flex items-center gap-1 rounded border border-amber-300 bg-white px-2 py-0.5 font-semibold text-amber-900 hover:bg-amber-100"
-          >
-            <RefreshIcon className="h-3 w-3" aria-hidden="true" />
-            <span>Retry</span>
-          </button>
-        </div>
-      )}
-
+    <div aria-label="Search filters" className="space-y-3 border-t border-borderline pt-3.5">
       {isExpanded && (
-        <div className="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-          <MultiSelectDropdown
-            id="filter-courts"
-            label="Court"
-            placeholder="All courts"
-            options={courtOptions}
-            selected={filters.courts ?? []}
-            disabled={isBusy || facetsLoading}
-            onToggle={(val) => toggleItem('courts', val)}
-          />
-
-          <MultiSelectDropdown
-            id="filter-years"
-            label="Year"
-            placeholder="All years"
-            options={yearOptions}
-            selected={filters.years ?? []}
-            disabled={isBusy || facetsLoading}
-            onToggle={(val) => toggleItem('years', val)}
-          />
-
-          <MultiSelectDropdown
-            id="filter-benches"
-            label="Bench"
-            placeholder="All benches"
-            options={benchOptions}
-            selected={filters.benches ?? []}
-            disabled={isBusy || facetsLoading}
-            onToggle={(val) => toggleItem('benches', val)}
-          />
-
-          <MultiSelectDropdown
-            id="filter-doc-types"
-            label="Document Type"
-            placeholder="All document types"
-            options={docTypeOptions}
-            selected={filters.document_types ?? []}
-            disabled={isBusy || facetsLoading}
-            onToggle={(val) => toggleItem('document_types', val)}
-          />
-
-          <MultiSelectDropdown
-            id="filter-comm-statuses"
-            label="Commercial Status"
-            placeholder="All statuses"
-            options={commStatusOptions}
-            selected={filters.commercial_statuses ?? []}
-            disabled={isBusy || facetsLoading}
-            onToggle={(val) => toggleItem('commercial_statuses', val)}
-          />
-
-          <div className="min-w-0">
-            <label
-              htmlFor="filter-filename"
-              className="block text-[11px] font-semibold uppercase tracking-wider text-ink-muted"
+        <>
+          {facetsError && (
+            <div
+              role="status"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50/80 px-3 py-2 text-xs text-amber-950"
             >
-              Filename Contains
-            </label>
-            <input
-              id="filter-filename"
-              type="text"
-              maxLength={120}
-              disabled={isBusy}
-              value={filters.filename_contains ?? ''}
-              onChange={(e) =>
-                onFiltersChange({
-                  ...filters,
-                  filename_contains: e.target.value || undefined,
-                })
-              }
-              placeholder="e.g., DLHC0101 or HCMA"
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-ink-primary placeholder:text-slate-400 transition focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 disabled:opacity-60"
+              <span>Unable to load filter options ({facetsError}).</span>
+              <button
+                type="button"
+                onClick={onRetryFacets}
+                className="inline-flex items-center gap-1 rounded border border-amber-300 bg-white px-2 py-0.5 font-semibold text-amber-900 hover:bg-amber-100"
+              >
+                <RefreshIcon className="h-3 w-3" aria-hidden="true" />
+                <span>Retry</span>
+              </button>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
+            <MultiSelectDropdown
+              id="filter-courts"
+              label="Court"
+              placeholder="All courts"
+              options={courtOptions}
+              selected={filters.courts ?? []}
+              disabled={isBusy || facetsLoading}
+              onToggle={(val) => toggleItem('courts', val)}
             />
+
+            <MultiSelectDropdown
+              id="filter-years"
+              label="Year"
+              placeholder="All years"
+              options={yearOptions}
+              selected={filters.years ?? []}
+              disabled={isBusy || facetsLoading}
+              onToggle={(val) => toggleItem('years', val)}
+            />
+
+            <MultiSelectDropdown
+              id="filter-benches"
+              label="Bench"
+              placeholder="All benches"
+              options={benchOptions}
+              selected={filters.benches ?? []}
+              disabled={isBusy || facetsLoading}
+              onToggle={(val) => toggleItem('benches', val)}
+            />
+
+            <MultiSelectDropdown
+              id="filter-doc-types"
+              label="Document Type"
+              placeholder="All types"
+              options={docTypeOptions}
+              selected={filters.document_types ?? []}
+              disabled={isBusy || facetsLoading}
+              onToggle={(val) => toggleItem('document_types', val)}
+            />
+
+            <MultiSelectDropdown
+              id="filter-comm-statuses"
+              label="Commercial Status"
+              placeholder="All statuses"
+              options={commStatusOptions}
+              selected={filters.commercial_statuses ?? []}
+              disabled={isBusy || facetsLoading}
+              onToggle={(val) => toggleItem('commercial_statuses', val)}
+            />
+
+            <div className="min-w-0">
+              <label
+                htmlFor="filter-filename"
+                className="block text-[11px] font-semibold uppercase tracking-wider text-ink-muted"
+              >
+                Filename
+              </label>
+              <input
+                id="filter-filename"
+                type="text"
+                maxLength={120}
+                disabled={isBusy}
+                value={filters.filename_contains ?? ''}
+                onChange={(e) =>
+                  onFiltersChange({
+                    ...filters,
+                    filename_contains: e.target.value || undefined,
+                  })
+                }
+                placeholder="e.g., DLHC0101"
+                className="mt-1 h-[34px] w-full rounded-lg border border-borderline bg-white px-2.5 text-xs text-ink-primary placeholder:text-ink-muted transition focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 disabled:opacity-60"
+              />
+            </div>
           </div>
-        </div>
+        </>
       )}
 
       {activeChips.length > 0 && (
-        <div
-          aria-label="Active search filters"
-          className="mt-4 flex flex-wrap items-center gap-2 border-t border-borderline pt-3.5"
-        >
+        <div aria-label="Active search filters" className="flex flex-wrap items-center gap-1.5">
           {activeChips.map((chip) => (
             <span
               key={chip.id}
-              className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-brand-border bg-brand-soft px-2.5 py-1 text-xs font-medium text-brand"
+              className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[#FF9B51] bg-[#FFF3E8] px-2.5 py-0.5 text-xs font-medium text-[#25343F]"
             >
               <span className="truncate">{chip.label}</span>
               <button
@@ -535,62 +446,22 @@ export function SearchFiltersBar({
                 disabled={isBusy}
                 onClick={chip.onRemove}
                 aria-label={`Remove ${chip.label} filter`}
-                className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-brand transition hover:bg-brand hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 disabled:opacity-50"
+                className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[#25343F] transition hover:bg-[#25343F] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9B51] disabled:opacity-50"
               >
                 <CloseIcon className="h-3 w-3" aria-hidden="true" />
               </button>
             </span>
           ))}
+          <button
+            type="button"
+            disabled={isBusy}
+            onClick={clearAllFilters}
+            className="ml-1 rounded px-2 py-0.5 text-xs font-semibold text-ink-secondary transition hover:bg-subtle hover:text-ink-primary disabled:opacity-50"
+          >
+            Clear all
+          </button>
         </div>
       )}
-
-      <fieldset className="mt-4 border-t border-borderline pt-4">
-        <legend className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-ink-secondary">
-          <span>Retrieval Mode</span>
-          <InfoTooltip
-            label="Retrieval mode overview"
-            content="Choose Hybrid (RRF) for balanced doctrinal and exact-citation search, BM25 for strict statutory strings, or Semantic for conceptual similarity."
-          />
-        </legend>
-
-        <div className="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-          {MODE_OPTIONS.map((opt) => {
-            const active = mode === opt.value;
-            return (
-              <div
-                key={opt.value}
-                className={`relative rounded-lg border p-3 transition ${
-                  active
-                    ? 'border-[#FF9B51] bg-[#FFF3E8] ring-1 ring-[#FF9B51]/45'
-                    : 'border-borderline bg-subtle hover:border-[#25343F]/40 hover:bg-white'
-                }`}
-              >
-                <div className="flex items-start justify-between gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => onModeChange(opt.value)}
-                    disabled={isBusy}
-                    aria-pressed={active}
-                    className="flex-1 text-left focus:outline-none"
-                  >
-                    <span
-                      className={`block text-xs font-semibold ${
-                        active ? 'text-[#25343F]' : 'text-ink-primary'
-                      }`}
-                    >
-                      {opt.label}
-                    </span>
-                    <span className="mt-0.5 block text-[11px] leading-snug text-ink-secondary">
-                      {opt.summary}
-                    </span>
-                  </button>
-                  <InfoTooltip label={`${opt.label} explanation`} content={opt.tooltip} />
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </fieldset>
-    </section>
+    </div>
   );
 }

@@ -29,6 +29,7 @@ def test_metadata_registers_phase1_to_phase4_tables() -> None:
         "qa_citations",
         "citation_edges",
         "extracted_citations",
+        "citation_treatments",
     }
 
 

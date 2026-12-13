@@ -47,6 +47,9 @@ class Settings(BaseSettings):
     groq_model: str | None = Field(default=None, alias="GROQ_MODEL")
     groq_temperature: float | None = Field(default=None, alias="GROQ_TEMPERATURE")
     groq_max_tokens: int | None = Field(default=None, alias="GROQ_MAX_TOKENS")
+    groq_compare_max_tokens: int | None = Field(
+        default=None, alias="GROQ_COMPARE_MAX_TOKENS"
+    )
     groq_tpm_limit: int = Field(default=8000, alias="GROQ_TPM_LIMIT")
     groq_safety_margin_tokens: int = Field(default=600, alias="GROQ_SAFETY_MARGIN_TOKENS")
 
@@ -77,6 +80,7 @@ class Settings(BaseSettings):
         "groq_model",
         "groq_temperature",
         "groq_max_tokens",
+        "groq_compare_max_tokens",
         "gemini_api_key",
         "embedding_provider",
         "embedding_model",
@@ -142,7 +146,7 @@ class Settings(BaseSettings):
             raise ValueError("GROQ_TEMPERATURE must be between 0.0 and 1.0.")
         return value
 
-    @field_validator("groq_max_tokens")
+    @field_validator("groq_max_tokens", "groq_compare_max_tokens")
     @classmethod
     def _validate_groq_max_tokens(cls, value: int | None) -> int | None:
         if value is not None and value <= 0:
@@ -177,6 +181,14 @@ class Settings(BaseSettings):
     def resolved_groq_max_tokens(self) -> int:
         """Return configured Groq max tokens or default 1536."""
         return self.groq_max_tokens or 1536
+
+    @property
+    def resolved_groq_compare_max_tokens(self) -> int:
+        """Return completion reserve for dual-judgment comparison within request budget."""
+        target = self.groq_compare_max_tokens or max(self.resolved_groq_max_tokens, 2700)
+        # Preserve at least 2000 tokens for comparison instructions + dual-document evidence
+        max_safe = max(1024, self.resolved_groq_request_budget - 2000)
+        return min(target, max_safe)
 
     @property
     def resolved_groq_request_budget(self) -> int:

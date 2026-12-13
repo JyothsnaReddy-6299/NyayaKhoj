@@ -69,3 +69,28 @@ class CitationResolutionStatus(StrEnum):
 
     RESOLVED = "resolved"
     UNRESOLVED = "unresolved"
+
+
+class TreatmentType(StrEnum):
+    """Evidence-grounded judicial treatment classification of a cited precedent."""
+
+    FOLLOWED = "FOLLOWED"
+    APPLIED = "APPLIED"
+    AFFIRMED = "AFFIRMED"
+    DISTINGUISHED = "DISTINGUISHED"
+    DOUBTED = "DOUBTED"
+    QUESTIONED = "QUESTIONED"
+    OVERRULED = "OVERRULED"
+    REVERSED = "REVERSED"
+    REFERRED = "REFERRED"
+    CITED_WITHOUT_TREATMENT = "CITED_WITHOUT_TREATMENT"
+    UNCLEAR = "UNCLEAR"
+
+
+class TreatmentAnalysisStatus(StrEnum):
+    """Execution and verification status of a citation treatment record."""
+
+    PENDING = "pending"
+    COMPLETED = "completed"
+    INSUFFICIENT_EVIDENCE = "insufficient_evidence"
+    FAILED = "failed"

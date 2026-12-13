@@ -7,6 +7,7 @@ import type {
   DocumentCatalogResponse,
   DocumentCitationsResponse,
   DocumentHighlightsResponse,
+  EdgeTreatmentsResponse,
   HealthResponse,
   QARequest,
   QAResponse,
@@ -16,6 +17,8 @@ import type {
 } from '../types/api';
 
 const DEFAULT_API_BASE_URL = 'http://127.0.0.1:8000';
+const DEFAULT_REQUEST_TIMEOUT_MS = 20_000;
+const LLM_REQUEST_TIMEOUT_MS = 60_000;
 
 export function getApiBaseUrl(): string {
   const configured = import.meta.env.VITE_API_BASE_URL;
@@ -68,22 +71,37 @@ async function parseErrorDetail(response: Response): Promise<string> {
   return `Request failed with HTTP ${response.status} (${response.statusText || 'Error'}).`;
 }
 
-async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
+async function requestJson<T>(
+  path: string,
+  init?: RequestInit,
+  timeoutMs: number = DEFAULT_REQUEST_TIMEOUT_MS,
+): Promise<T> {
   const url = `${getApiBaseUrl()}${path}`;
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), timeoutMs);
   let response: Response;
   try {
     response = await fetch(url, {
       ...init,
+      signal: controller.signal,
       headers: {
         'Content-Type': 'application/json',
         ...(init?.headers ?? {}),
       },
     });
-  } catch {
+  } catch (err: unknown) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw new ApiRequestError(
+        `Request timed out after ${Math.round(timeoutMs / 1000)}s. Please try again.`,
+        408,
+      );
+    }
     throw new ApiRequestError(
       `Unable to reach the NyayaKhoj backend at ${getApiBaseUrl()}. Verify the FastAPI server is running.`,
       0,
     );
+  } finally {
+    window.clearTimeout(timeoutId);
   }
 
   if (!response.ok) {
@@ -91,7 +109,14 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
     throw new ApiRequestError(detail, response.status);
   }
 
-  return (await response.json()) as T;
+  try {
+    return (await response.json()) as T;
+  } catch {
+    throw new ApiRequestError(
+      'Received malformed JSON response from the NyayaKhoj backend.',
+      response.status,
+    );
+  }
 }
 
 export function fetchHealth(): Promise<HealthResponse> {
@@ -110,10 +135,14 @@ export function searchPassages(payload: SearchRequest): Promise<SearchResponse> 
 }
 
 export function askLegalQuestion(payload: QARequest): Promise<QAResponse> {
-  return requestJson<QAResponse>('/api/v1/qa', {
-    method: 'POST',
-    body: JSON.stringify(payload),
-  });
+  return requestJson<QAResponse>(
+    '/api/v1/qa',
+    {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    },
+    LLM_REQUEST_TIMEOUT_MS,
+  );
 }
 
 export function getDocumentPdfUrl(documentId: string): string {
@@ -163,10 +192,14 @@ export function compareJudgments(
   if (payload.focus !== undefined && payload.focus.trim()) {
     body.focus = payload.focus.trim();
   }
-  return requestJson<CompareDocumentsResponse>('/api/v1/documents/compare', {
-    method: 'POST',
-    body: JSON.stringify(body),
-  });
+  return requestJson<CompareDocumentsResponse>(
+    '/api/v1/documents/compare',
+    {
+      method: 'POST',
+      body: JSON.stringify(body),
+    },
+    LLM_REQUEST_TIMEOUT_MS,
+  );
 }
 
 export function fetchCitationGraph(
@@ -189,6 +222,15 @@ export function fetchDocumentCitations(
 ): Promise<DocumentCitationsResponse> {
   return requestJson<DocumentCitationsResponse>(
     `/api/v1/documents/${encodeURIComponent(documentId)}/citations`,
+    { method: 'GET' },
+  );
+}
+
+export function fetchEdgeTreatments(
+  edgeId: string,
+): Promise<EdgeTreatmentsResponse> {
+  return requestJson<EdgeTreatmentsResponse>(
+    `/api/v1/citations/edges/${encodeURIComponent(edgeId)}/treatments`,
     { method: 'GET' },
   );
 }

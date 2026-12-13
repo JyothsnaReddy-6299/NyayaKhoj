@@ -501,23 +501,57 @@ def validate_and_ground_comparison(
             f"Removed or cleared {len(all_rejected)} unverified comparison claim(s) or citation(s) during deterministic validation."
         )
 
-    # Abstain if verified evidence could not be established from BOTH judgments
-    if not verified_a_ids or not verified_b_ids:
-        missing_sides: list[str] = []
-        if not verified_a_ids:
-            missing_sides.append("Judgment A")
-        if not verified_b_ids:
-            missing_sides.append("Judgment B")
+    # Full abstention only when NEITHER judgment has verified supporting citations
+    if not verified_a_ids and not verified_b_ids:
         limitations.append(
-            f"Abstained because verified supporting citations could not be established for {' and '.join(missing_sides)}."
+            "Abstained because verified supporting citations could not be established for Judgment A and Judgment B."
         )
         return _empty_result(
             limitations=limitations,
             rejected_reasons=all_rejected,
             overall_summary=(
                 "Insufficient verified evidence: grounded supporting citations could not be "
-                f"established across both judgments (missing verified citations for {' and '.join(missing_sides)})."
+                "established for Judgment A and Judgment B."
             ),
+        )
+
+    # Partial abstention: preserve independently verified findings on the verified side,
+    # while withholding cross-judgment similarities/differences until both sides verify.
+    if not verified_a_ids or not verified_b_ids:
+        missing_side = "Judgment A" if not verified_a_ids else "Judgment B"
+        verified_side = "Judgment B" if not verified_a_ids else "Judgment A"
+        if verified_differences:
+            all_rejected.append(
+                f"Withheld {len(verified_differences)} difference claim(s) because {missing_side} lacked verified supporting citations."
+            )
+            verified_differences = []
+        verified_similarities = []
+        limitations.append(
+            f"Partial abstention: verified findings are shown for {verified_side}, "
+            f"but cross-judgment synthesis could not be established because {missing_side} lacked verified citations."
+        )
+        partial_summary = (
+            f"Partial evidence-grounded summary: verified findings are preserved for {verified_side}; "
+            f"cross-judgment comparison is abstained because {missing_side} lacked verified supporting citations."
+        )
+        return ComparisonValidationResult(
+            case_details=case_details,
+            material_facts=material_facts,
+            legal_issues=legal_issues,
+            parties_arguments=parties_arguments,
+            court_reasoning=court_reasoning,
+            decision_and_outcome=decision_and_outcome,
+            statutes_and_sections=statutes_and_sections,
+            similarities=verified_similarities,
+            differences=verified_differences,
+            overall_comparison=OverallComparisonSection(
+                summary=partial_summary,
+                citations=overall_verified,
+            ),
+            abstained=True,
+            confidence="low",
+            limitations=limitations,
+            rejected_reasons=all_rejected,
         )
 
     return ComparisonValidationResult(

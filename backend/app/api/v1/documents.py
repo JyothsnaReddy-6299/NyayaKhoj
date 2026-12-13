@@ -11,9 +11,15 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.api.deps import get_app_settings, get_document_comparison_service
-from app.api.v1.citations import LEGAL_CITATION_DISCLAIMER
+from app.api.v1.citations import LEGAL_CITATION_DISCLAIMER, treatment_to_schema
 from app.core.config import Settings
-from app.db.repositories import CitationRepository, DocumentRepository
+from app.db.models.enums import TreatmentAnalysisStatus, TreatmentType
+from app.db.repositories import (
+    CitationRepository,
+    CitationTreatmentRepository,
+    DocumentRepository,
+)
+from app.generation.treatment_schemas import TREATMENT_DISCLAIMER, TreatmentOccurrenceRecord
 from app.db.session import DatabaseNotConfiguredError, get_session_factory
 from app.generation.compare_schemas import CompareDocumentsResponse
 from app.generation.compare_service import (
@@ -482,3 +488,74 @@ def get_document_citations(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Database unavailable while fetching document citations.",
         ) from exc
+
+
+class DocumentTreatmentsResponse(BaseModel):
+    """Outgoing and incoming verified judicial treatments for a single corpus judgment."""
+
+    document_id: uuid.UUID
+    original_filename: str
+    case_title: str | None = None
+    court_name: str | None = None
+    year: int | None = None
+    outgoing_treatments: list[TreatmentOccurrenceRecord]
+    incoming_treatments: list[TreatmentOccurrenceRecord]
+    outgoing_verified_count: int
+    incoming_verified_count: int
+    disclaimer: str = TREATMENT_DISCLAIMER
+
+
+@router.get(
+    "/{document_id}/treatments",
+    response_model=DocumentTreatmentsResponse,
+    summary="Retrieve outgoing and incoming judicial treatment records for one judgment",
+)
+def get_document_treatments(
+    document_id: uuid.UUID,
+    treatment_type: TreatmentType | None = Query(default=None),
+    analysis_status: TreatmentAnalysisStatus | None = Query(default=None),
+    session_factory: sessionmaker[Session] = Depends(get_db_session_factory),
+) -> DocumentTreatmentsResponse:
+    """Return how this judgment treats cited cases (outgoing) and how later judgments treat it (incoming)."""
+    try:
+        with session_factory() as session:
+            doc = DocumentRepository(session).get_by_id(document_id)
+            if doc is None:
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail=f"Document {document_id} was not found.",
+                )
+
+            repo = CitationTreatmentRepository(session)
+            outgoing_rows, incoming_rows = repo.list_for_document(
+                document_id,
+                treatment_type=treatment_type,
+                analysis_status=analysis_status,
+            )
+            outgoing_items = [treatment_to_schema(row) for row in outgoing_rows]
+            incoming_items = [treatment_to_schema(row) for row in incoming_rows]
+    except HTTPException:
+        raise
+    except DatabaseNotConfiguredError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        ) from exc
+    except SQLAlchemyError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database unavailable while fetching document treatments.",
+        ) from exc
+
+    return DocumentTreatmentsResponse(
+        document_id=doc.id,
+        original_filename=doc.original_filename,
+        case_title=doc.case_title,
+        court_name=doc.court_name,
+        year=doc.year,
+        outgoing_treatments=outgoing_items,
+        incoming_treatments=incoming_items,
+        outgoing_verified_count=sum(1 for item in outgoing_items if item.verification_passed),
+        incoming_verified_count=sum(1 for item in incoming_items if item.verification_passed),
+        disclaimer=TREATMENT_DISCLAIMER,
+    )

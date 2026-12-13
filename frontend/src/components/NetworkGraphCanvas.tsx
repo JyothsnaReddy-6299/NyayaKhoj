@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import cytoscape, { type Core, type ElementDefinition } from 'cytoscape';
 import type { CitationGraphEdge, CitationGraphNode } from '../types/api';
+import { resolveEdgeVisualInfo } from './treatmentStyles';
 
 interface NetworkGraphCanvasProps {
   nodes: CitationGraphNode[];
   edges: CitationGraphEdge[];
   selectedNodeId: string | null;
+  selectedEdgeId: string | null;
   isVisible: boolean;
   onSelectNode: (documentId: string | null) => void;
+  onSelectEdge: (edgeId: string | null) => void;
 }
 
 interface HoverTooltipState {
@@ -52,16 +55,21 @@ export function NetworkGraphCanvas({
   nodes,
   edges,
   selectedNodeId,
+  selectedEdgeId,
   isVisible,
   onSelectNode,
+  onSelectEdge,
 }: NetworkGraphCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const cyRef = useRef<Core | null>(null);
   const onSelectRef = useRef(onSelectNode);
   onSelectRef.current = onSelectNode;
+  const onSelectEdgeRef = useRef(onSelectEdge);
+  onSelectEdgeRef.current = onSelectEdge;
 
   const [tooltip, setTooltip] = useState<HoverTooltipState | null>(null);
   const [zoomPct, setZoomPct] = useState<number>(100);
+  const [showLegend, setShowLegend] = useState<boolean>(false);
 
   const nodeMap = useMemo(
     () => new Map(nodes.map((n) => [n.document_id, n])),
@@ -138,24 +146,31 @@ export function NetworkGraphCanvas({
           },
         };
       }),
-      ...edges.map((edge) => ({
-        data: {
-          id: edge.edge_id,
-          source: edge.source_document_id,
-          target: edge.target_document_id,
-          mentionCount: edge.mention_count,
-          width: Math.min(4.2, 1.4 + edge.mention_count * 0.55),
-          sourceTitle:
-            nodeMap.get(edge.source_document_id)?.case_title ?? edge.source_filename,
-          targetTitle:
-            nodeMap.get(edge.target_document_id)?.case_title ?? edge.target_filename,
-          pagesLabel:
-            edge.source_page_numbers.length > 0
-              ? `pp. ${edge.source_page_numbers.join(', ')}`
-              : 'Pages unavailable',
-          citationsLabel: edge.normalized_citations.slice(0, 2).join('; '),
-        },
-      })),
+      ...edges.map((edge) => {
+        const visual = resolveEdgeVisualInfo(edge.treatment_summary);
+        return {
+          data: {
+            id: edge.edge_id,
+            source: edge.source_document_id,
+            target: edge.target_document_id,
+            mentionCount: edge.mention_count,
+            width: Math.min(4.4, 1.8 + edge.mention_count * 0.45),
+            edgeColor: visual.edgeColor,
+            lineStyle: visual.lineStyle,
+            treatmentLabel: visual.edgeLabel,
+            treatmentStatusText: visual.statusText,
+            sourceTitle:
+              nodeMap.get(edge.source_document_id)?.case_title ?? edge.source_filename,
+            targetTitle:
+              nodeMap.get(edge.target_document_id)?.case_title ?? edge.target_filename,
+            pagesLabel:
+              edge.source_page_numbers.length > 0
+                ? `pp. ${edge.source_page_numbers.join(', ')}`
+                : 'Pages unavailable',
+            citationsLabel: edge.normalized_citations.slice(0, 2).join('; '),
+          },
+        };
+      }),
     ];
 
     const cy = cytoscape({
@@ -218,14 +233,38 @@ export function NetworkGraphCanvas({
           selector: 'edge',
           style: {
             width: 'data(width)',
-            'line-color': '#BFC9D1',
-            'target-arrow-color': '#455663',
+            'line-color': 'data(edgeColor)',
+            'line-style': 'solid',
+            'target-arrow-color': 'data(edgeColor)',
             'target-arrow-shape': 'triangle',
             'arrow-scale': 1.05,
             'curve-style': 'bezier',
-            opacity: 0.85,
-            'transition-property': 'opacity, line-color, target-arrow-color',
+            label: 'data(treatmentLabel)',
+            'font-size': 8,
+            'min-zoomed-font-size': 7,
+            'font-family': 'Inter, system-ui, sans-serif',
+            'font-weight': 600,
+            color: '#25343F',
+            'text-rotation': 'autorotate',
+            'text-background-color': '#FFFFFF',
+            'text-background-opacity': 0.9,
+            'text-background-padding': '2px',
+            'text-background-shape': 'roundrectangle',
+            opacity: 0.9,
+            'transition-property': 'opacity, line-color, target-arrow-color, width',
             'transition-duration': 150,
+          },
+        },
+        {
+          selector: 'edge[lineStyle = "dashed"]',
+          style: {
+            'line-style': 'dashed',
+          },
+        },
+        {
+          selector: 'edge[lineStyle = "dotted"]',
+          style: {
+            'line-style': 'dotted',
           },
         },
         {
@@ -239,6 +278,7 @@ export function NetworkGraphCanvas({
           selector: 'edge.dimmed',
           style: {
             opacity: 0.1,
+            'text-opacity': 0.08,
           },
         },
         {
@@ -275,19 +315,34 @@ export function NetworkGraphCanvas({
         {
           selector: 'edge.incoming-edge',
           style: {
-            'line-color': '#059669',
-            'target-arrow-color': '#047857',
+            'line-color': 'data(edgeColor)',
+            'target-arrow-color': 'data(edgeColor)',
             opacity: 1,
+            'text-opacity': 1,
             'z-index': 900,
           },
         },
         {
           selector: 'edge.outgoing-edge',
           style: {
-            'line-color': '#25343F',
-            'target-arrow-color': '#25343F',
+            'line-color': 'data(edgeColor)',
+            'target-arrow-color': 'data(edgeColor)',
             opacity: 1,
+            'text-opacity': 1,
             'z-index': 900,
+          },
+        },
+        {
+          selector: 'edge.selected-edge',
+          style: {
+            'line-color': '#FF9B51',
+            'target-arrow-color': '#FF9B51',
+            'underlay-color': '#25343F',
+            'underlay-opacity': 0.28,
+            'underlay-padding': 3,
+            opacity: 1,
+            'text-opacity': 1,
+            'z-index': 999,
           },
         },
       ],
@@ -297,11 +352,17 @@ export function NetworkGraphCanvas({
     runGraphLayout(cy, edges.length);
 
     cy.on('tap', 'node', (evt) => {
+      onSelectEdgeRef.current(null);
       onSelectRef.current(evt.target.id());
+    });
+
+    cy.on('tap', 'edge', (evt) => {
+      onSelectEdgeRef.current(evt.target.id());
     });
 
     cy.on('tap', (evt) => {
       if (evt.target === cy) {
+        onSelectEdgeRef.current(null);
         onSelectRef.current(null);
       }
     });
@@ -338,8 +399,8 @@ export function NetworkGraphCanvas({
         y: pos.y,
         kind: 'edge',
         title: `${String(data.sourceTitle).slice(0, 42)} → ${String(data.targetTitle).slice(0, 42)}`,
-        subtitle: `${data.mentionCount} mention(s) · ${data.pagesLabel}`,
-        meta: data.citationsLabel || 'Corpus resolved citation',
+        subtitle: `${data.treatmentStatusText} · ${data.mentionCount} mention(s) · ${data.pagesLabel}`,
+        meta: data.citationsLabel || 'Corpus resolved citation · Click edge for treatment details',
       });
     });
 
@@ -374,14 +435,28 @@ export function NetworkGraphCanvas({
     }
   }, [isVisible]);
 
-  // Apply selection & neighborhood highlighting without re-running layout
+  // Apply node or edge selection & neighborhood highlighting without re-running layout
   useEffect(() => {
     const cy = cyRef.current;
     if (!cy) return;
 
     cy.elements().removeClass(
-      'selected-node neighbor-incoming neighbor-outgoing incoming-edge outgoing-edge dimmed',
+      'selected-node selected-edge neighbor-incoming neighbor-outgoing incoming-edge outgoing-edge dimmed',
     );
+
+    if (selectedEdgeId) {
+      const selectedEdge = cy.getElementById(selectedEdgeId);
+      if (!selectedEdge.empty()) {
+        const srcNode = selectedEdge.source();
+        const tgtNode = selectedEdge.target();
+        const focusGroup = selectedEdge.union(srcNode).union(tgtNode);
+        cy.elements().difference(focusGroup).addClass('dimmed');
+        srcNode.addClass('neighbor-outgoing');
+        tgtNode.addClass('neighbor-incoming');
+        selectedEdge.addClass('selected-edge');
+        return;
+      }
+    }
 
     if (!selectedNodeId) return;
     const selected = cy.getElementById(selectedNodeId);
@@ -404,7 +479,7 @@ export function NetworkGraphCanvas({
     outgoingEdges.addClass('outgoing-edge');
     outgoingNodes.addClass('neighbor-outgoing');
     selected.addClass('selected-node');
-  }, [selectedNodeId, nodes, edges]);
+  }, [selectedNodeId, selectedEdgeId, nodes, edges]);
 
   const handleZoomIn = () => {
     const cy = cyRef.current;
@@ -438,29 +513,20 @@ export function NetworkGraphCanvas({
 
   return (
     <div className="relative overflow-hidden rounded-xl border border-borderline bg-white shadow-card">
-      {/* Top control & legend bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-borderline bg-subtle px-4 py-2.5">
+      {/* Top control & collapsible legend bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-borderline bg-subtle px-3.5 py-2">
         <div className="flex flex-wrap items-center gap-3 text-[11px] text-ink-secondary">
           <span className="inline-flex items-center gap-1.5 font-medium">
-            <span className="h-3 w-3 rounded-full bg-[#25343F]" aria-hidden="true" />
+            <span className="h-2.5 w-2.5 rounded-full bg-[#25343F]" aria-hidden="true" />
             Supreme Court
           </span>
           <span className="inline-flex items-center gap-1.5 font-medium">
-            <span className="h-3 w-3 rounded-sm bg-[#536E7E]" aria-hidden="true" />
+            <span className="h-2.5 w-2.5 rounded-sm bg-[#536E7E]" aria-hidden="true" />
             High Court
           </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="text-ink-muted" aria-hidden="true">
-              ──▶
-            </span>
+          <span className="inline-flex items-center gap-1 text-ink-muted">
+            <span aria-hidden="true">──▶</span>
             Citing → Cited
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span
-              className="h-3 w-3 rounded-full border border-dashed border-[#BFC9D1] bg-[#BFC9D1]/60"
-              aria-hidden="true"
-            />
-            No corpus edge
           </span>
         </div>
 
@@ -472,7 +538,7 @@ export function NetworkGraphCanvas({
             type="button"
             onClick={handleZoomIn}
             aria-label="Zoom in"
-            className="rounded-md border border-borderline bg-white px-2.5 py-1 text-xs font-semibold text-ink-secondary transition hover:bg-subtle hover:text-ink-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+            className="rounded-md border border-borderline bg-white px-2 py-1 text-xs font-semibold text-ink-secondary transition hover:bg-subtle hover:text-ink-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9B51]"
           >
             +
           </button>
@@ -480,29 +546,75 @@ export function NetworkGraphCanvas({
             type="button"
             onClick={handleZoomOut}
             aria-label="Zoom out"
-            className="rounded-md border border-borderline bg-white px-2.5 py-1 text-xs font-semibold text-ink-secondary transition hover:bg-subtle hover:text-ink-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+            className="rounded-md border border-borderline bg-white px-2 py-1 text-xs font-semibold text-ink-secondary transition hover:bg-subtle hover:text-ink-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9B51]"
           >
             −
           </button>
           <button
             type="button"
             onClick={handleFit}
-            className="rounded-md border border-borderline bg-white px-2.5 py-1 text-xs font-medium text-ink-secondary transition hover:bg-subtle hover:text-ink-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+            className="rounded-md border border-borderline bg-white px-2.5 py-1 text-xs font-medium text-ink-secondary transition hover:bg-subtle hover:text-ink-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9B51]"
           >
-            Fit Screen
+            Fit
           </button>
           <button
             type="button"
             onClick={handleResetLayout}
-            className="rounded-md border border-borderline bg-white px-2.5 py-1 text-xs font-medium text-ink-secondary transition hover:bg-subtle hover:text-ink-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+            className="rounded-md border border-borderline bg-white px-2.5 py-1 text-xs font-medium text-ink-secondary transition hover:bg-subtle hover:text-ink-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9B51]"
           >
-            Reset Layout
+            Reset
+          </button>
+          <button
+            type="button"
+            aria-expanded={showLegend}
+            onClick={() => setShowLegend((v) => !v)}
+            className={`rounded-md border px-2.5 py-1 text-xs font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9B51] ${
+              showLegend
+                ? 'border-[#FF9B51] bg-[#FFF3E8] text-[#25343F]'
+                : 'border-borderline bg-white text-ink-secondary hover:bg-subtle hover:text-ink-primary'
+            }`}
+          >
+            Legend
           </button>
         </div>
       </div>
 
+      {/* Collapsible edge style legend */}
+      {showLegend && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-b border-borderline bg-white px-3.5 py-2 text-[11px] text-ink-secondary">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="inline-block h-0.5 w-4 bg-[#059669]" aria-hidden="true" />
+            Followed / Applied / Affirmed
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="inline-block w-4 border-t-2 border-dashed border-[#D97706]" aria-hidden="true" />
+            Distinguished / Doubted / Questioned
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="inline-block h-0.5 w-4 bg-[#DC2626]" aria-hidden="true" />
+            Overruled / Reversed
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="inline-block h-0.5 w-4 bg-[#455663]" aria-hidden="true" />
+            Cited (No Treatment)
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="inline-block w-4 border-t-2 border-dotted border-[#4338CA]" aria-hidden="true" />
+            Referred
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="inline-block w-4 border-t-2 border-dashed border-[#7C3AED]" aria-hidden="true" />
+            Multiple treatments
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="inline-block w-4 border-t-2 border-dotted border-[#BFC9D1]" aria-hidden="true" />
+            Insufficient evidence / Pending
+          </span>
+        </div>
+      )}
+
       {/* Cytoscape graph mount area */}
-      <div className="relative h-[460px] w-full bg-[#F4F7F7] sm:h-[540px] lg:h-[600px]">
+      <div className="relative h-[540px] w-full bg-[#F4F7F7] sm:h-[620px] lg:h-[700px]">
         <div
           ref={containerRef}
           aria-label="Interactive precedent citation network graph"
@@ -527,8 +639,8 @@ export function NetworkGraphCanvas({
         )}
       </div>
 
-      <div className="border-t border-borderline bg-subtle px-4 py-2 text-[11px] text-ink-muted">
-        Drag nodes to rearrange, drag background to pan, scroll to zoom, and click any node to inspect citing/cited relationships.
+      <div className="border-t border-borderline bg-subtle px-3.5 py-1.5 text-[11px] text-ink-muted">
+        Click a node or edge to inspect · Drag to pan · Scroll to zoom
       </div>
     </div>
   );

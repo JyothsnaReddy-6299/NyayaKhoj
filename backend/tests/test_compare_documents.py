@@ -19,6 +19,10 @@ from app.db.models.passage import Passage
 from app.db.models.passage_page_span import PassagePageSpan
 from app.db.repositories.document_repository import _escape_like_pattern
 from app.generation.citation_verifier import validate_and_ground_comparison
+from app.generation.compare_prompt_builder import (
+    build_compare_messages,
+    format_compare_evidence_block,
+)
 from app.generation.compare_schemas import (
     LLMCaseDetailsBlock,
     LLMCompareRawResponse,
@@ -32,7 +36,11 @@ from app.generation.compare_service import (
     ComparisonDocumentNotFoundError,
     DocumentComparisonService,
     IdenticalDocumentsError,
+    _rank_middle_indices,
+    _redistribute_unused_budget,
 )
+from app.generation.exceptions import MalformedModelOutputError
+from app.generation.groq_client import GroqAnswerClient
 from app.generation.prompt_builder import estimate_messages_tokens
 from app.generation.schemas import EvidencePassage, LLMCitationCandidate
 from app.main import create_app
@@ -904,3 +912,342 @@ def test_abstains_when_valid_evidence_missing_for_one_judgment() -> None:
     assert validated.abstained is True
     assert validated.confidence == "low"
     assert any("Judgment B" in lim for lim in validated.limitations)
+    # Verified Judgment A findings must be preserved with original PostgreSQL citations
+    assert validated.decision_and_outcome.judgment_a.status == "grounded"
+    assert validated.decision_and_outcome.judgment_a.statement == "Section 34 challenge dismissed."
+    assert validated.decision_and_outcome.judgment_a.citations[0].document_id == doc_a.id
+    assert validated.decision_and_outcome.judgment_a.citations[0].physical_page_numbers == [1]
+    assert validated.decision_and_outcome.judgment_b.status == "not_stated"
+    assert validated.similarities == []
+    assert validated.differences == []
+
+
+def test_partial_abstention_withholds_cross_judgment_differences_and_preserves_a() -> None:
+    doc_a = _make_doc(filename="VerifiedA.pdf")
+    doc_b = _make_doc(filename="UnverifiedB.pdf")
+    pa = _make_passage(
+        passage_id=11,
+        doc=doc_a,
+        chunk_index=0,
+        page_number=3,
+        content="Unconditional bank guarantees may be restrained only on egregious fraud.",
+    )
+    pb = _make_passage(
+        passage_id=22,
+        doc=doc_b,
+        chunk_index=0,
+        page_number=2,
+        content="Appeals disposed of by consent appointing an Arbitral Tribunal.",
+    )
+    evidence_by_id = {
+        "A1": EvidencePassage(
+            evidence_id="A1",
+            passage_id=pa.id,
+            document_id=doc_a.id,
+            original_filename=doc_a.original_filename,
+            local_filename=doc_a.local_filename,
+            court=doc_a.court_name,
+            year=doc_a.year,
+            bench=doc_a.aws_bench,
+            document_type=doc_a.document_type.value,
+            commercial_status=doc_a.commercial_status.value,
+            physical_page_numbers=[3],
+            passage_text=pa.content,
+        ),
+        "B1": EvidencePassage(
+            evidence_id="B1",
+            passage_id=pb.id,
+            document_id=doc_b.id,
+            original_filename=doc_b.original_filename,
+            local_filename=doc_b.local_filename,
+            court=doc_b.court_name,
+            year=doc_b.year,
+            bench=doc_b.aws_bench,
+            document_type=doc_b.document_type.value,
+            commercial_status=doc_b.commercial_status.value,
+            physical_page_numbers=[2],
+            passage_text=pb.content,
+        ),
+    }
+
+    raw = LLMCompareRawResponse(
+        court_reasoning_a=LLMDocumentTextBlock(
+            statement="Injunction requires egregious fraud.",
+            status="grounded",
+            citations=[
+                LLMCitationCandidate(
+                    citation_id="A1",
+                    page_numbers=[3],
+                    supporting_excerpt="Unconditional bank guarantees may be restrained only on egregious fraud.",
+                )
+            ],
+        ),
+        court_reasoning_b=LLMDocumentTextBlock(
+            statement="Disposed on page 99.",
+            status="grounded",
+            citations=[
+                LLMCitationCandidate(
+                    citation_id="B1",
+                    page_numbers=[99],
+                    supporting_excerpt="Appeals disposed of by consent",
+                )
+            ],
+        ),
+        similarities=[
+            LLMSimilarityItem(
+                point="Invalid similarity.",
+                citations_a=[
+                    LLMCitationCandidate(
+                        citation_id="A1",
+                        page_numbers=[3],
+                        supporting_excerpt="Unconditional bank guarantees may be restrained only on egregious fraud.",
+                    )
+                ],
+                citations_b=[],
+            )
+        ],
+        differences=[
+            LLMDifferenceItem(
+                dimension="Merits vs consent",
+                point="Difference claiming A without valid B.",
+                citations_a=[
+                    LLMCitationCandidate(
+                        citation_id="A1",
+                        page_numbers=[3],
+                        supporting_excerpt="Unconditional bank guarantees may be restrained only on egregious fraud.",
+                    )
+                ],
+                citations_b=[],
+            )
+        ],
+        abstained=False,
+    )
+
+    validated = validate_and_ground_comparison(
+        raw=raw,
+        document_a_id=doc_a.id,
+        document_b_id=doc_b.id,
+        evidence_by_id=evidence_by_id,
+        db_passages_by_id={11: pa, 22: pb},
+        case_details_summary="VerifiedA vs UnverifiedB",
+    )
+
+    assert validated.abstained is True
+    assert validated.court_reasoning.judgment_a.status == "grounded"
+    assert validated.court_reasoning.judgment_b.status == "not_stated"
+    assert validated.similarities == []
+    assert validated.differences == []
+    assert "Judgment B" in validated.overall_comparison.summary
+
+
+def test_full_abstention_when_neither_side_has_verified_citations() -> None:
+    doc_a = _make_doc(filename="BadA.pdf")
+    doc_b = _make_doc(filename="BadB.pdf")
+    pa = _make_passage(passage_id=1, doc=doc_a, chunk_index=0, page_number=1, content="Order adjourned.")
+    pb = _make_passage(passage_id=2, doc=doc_b, chunk_index=0, page_number=1, content="Listed next week.")
+    evidence_by_id = {
+        "A1": EvidencePassage(
+            evidence_id="A1",
+            passage_id=1,
+            document_id=doc_a.id,
+            original_filename=doc_a.original_filename,
+            local_filename=doc_a.local_filename,
+            court=doc_a.court_name,
+            year=doc_a.year,
+            bench=doc_a.aws_bench,
+            document_type=doc_a.document_type.value,
+            commercial_status=doc_a.commercial_status.value,
+            physical_page_numbers=[1],
+            passage_text=pa.content,
+        ),
+        "B1": EvidencePassage(
+            evidence_id="B1",
+            passage_id=2,
+            document_id=doc_b.id,
+            original_filename=doc_b.original_filename,
+            local_filename=doc_b.local_filename,
+            court=doc_b.court_name,
+            year=doc_b.year,
+            bench=doc_b.aws_bench,
+            document_type=doc_b.document_type.value,
+            commercial_status=doc_b.commercial_status.value,
+            physical_page_numbers=[1],
+            passage_text=pb.content,
+        ),
+    }
+    raw = LLMCompareRawResponse(
+        case_details_a=LLMCaseDetailsBlock(
+            parties="Fake A",
+            status="grounded",
+            citations=[LLMCitationCandidate(citation_id="A1", page_numbers=[1], supporting_excerpt="fabricated text")],
+        ),
+        case_details_b=LLMCaseDetailsBlock(
+            parties="Fake B",
+            status="grounded",
+            citations=[LLMCitationCandidate(citation_id="B1", page_numbers=[5], supporting_excerpt="Listed next week.")],
+        ),
+    )
+
+    validated = validate_and_ground_comparison(
+        raw=raw,
+        document_a_id=doc_a.id,
+        document_b_id=doc_b.id,
+        evidence_by_id=evidence_by_id,
+        db_passages_by_id={1: pa, 2: pb},
+        case_details_summary="BadA vs BadB",
+    )
+
+    assert validated.abstained is True
+    assert validated.case_details.judgment_a.status == "not_stated"
+    assert validated.case_details.judgment_b.status == "not_stated"
+    assert "Judgment A and Judgment B" in validated.overall_comparison.summary
+
+
+def test_comparison_completion_budget_and_truncation_guard() -> None:
+    clear_settings_cache()
+    settings = Settings(
+        groq_api_key="gsk_test",
+        groq_tpm_limit=8000,
+        groq_safety_margin_tokens=600,
+    )
+    assert settings.resolved_groq_request_budget == 7400
+    assert settings.resolved_groq_max_tokens == 1536
+    assert settings.resolved_groq_compare_max_tokens == 2700
+
+    # When TPM budget is tighter, compare reserve clamps safely below request budget
+    tight = Settings(groq_tpm_limit=4200, groq_safety_margin_tokens=200)
+    assert tight.resolved_groq_compare_max_tokens <= tight.resolved_groq_request_budget - 2000
+
+    class _TruncatedMsg:
+        content = '{"case_details_a":{"parties":"Incomplete"'
+
+    class _TruncatedChoice:
+        finish_reason = "length"
+        message = _TruncatedMsg()
+
+    class _TruncatedCompletion:
+        choices = [_TruncatedChoice()]
+
+    client = GroqAnswerClient(
+        api_key="gsk_test",
+        model_name="openai/gpt-oss-120b",
+        temperature=0.1,
+        max_tokens=1536,
+    )
+    client._client = type(
+        "_FakeClient",
+        (),
+        {
+            "chat": type(
+                "_FakeChat",
+                (),
+                {
+                    "completions": type(
+                        "_FakeCompletions",
+                        (),
+                        {"create": staticmethod(lambda **_kw: _TruncatedCompletion())},
+                    )()
+                },
+            )()
+        },
+    )()
+
+    import pytest
+
+    with pytest.raises(MalformedModelOutputError, match="finish_reason='length'"):
+        client.generate_structured_output(
+            [{"role": "user", "content": "Compare"}],
+            LLMCompareRawResponse,
+            max_tokens=2400,
+        )
+
+
+def test_prompt_uses_non_numeric_delimiters_and_explicit_page_metadata() -> None:
+    doc_a = _make_doc(filename="DelimA.pdf")
+    doc_b = _make_doc(filename="DelimB.pdf")
+    ev_a = EvidencePassage(
+        evidence_id="A1",
+        passage_id=101,
+        document_id=doc_a.id,
+        original_filename=doc_a.original_filename,
+        local_filename=doc_a.local_filename,
+        court=doc_a.court_name,
+        year=doc_a.year,
+        bench=doc_a.aws_bench,
+        document_type=doc_a.document_type.value,
+        commercial_status=doc_a.commercial_status.value,
+        physical_page_numbers=[1, 2, 3],
+        passage_text="Paragraph 1\n\nParagraph 2\n\nParagraph 3\n\nParagraph 4",
+    )
+    ev_b = EvidencePassage(
+        evidence_id="B1",
+        passage_id=202,
+        document_id=doc_b.id,
+        original_filename=doc_b.original_filename,
+        local_filename=doc_b.local_filename,
+        court=doc_b.court_name,
+        year=doc_b.year,
+        bench=doc_b.aws_bench,
+        document_type=doc_b.document_type.value,
+        commercial_status=doc_b.commercial_status.value,
+        physical_page_numbers=[1, 2],
+        passage_text="Respondent block\n\nPrayer block",
+    )
+    msgs = build_compare_messages(evidence_a=[ev_a], evidence_b=[ev_b])
+    user_msg = msgs[1]["content"]
+    assert "[TEXT] " in user_msg
+    assert 'passage_id="101"' in user_msg
+    assert 'pages="[1,2,3]"' in user_msg
+    # Ensure ambiguous "1: ", "2: ", "3: " line labels are not emitted
+    for n in range(1, 6):
+        assert f"\n{n}: " not in user_msg
+    block_standalone = format_compare_evidence_block(ev_a, include_doc_attrs=True)
+    assert 'file="DelimA.pdf"' in block_standalone
+    assert "[TEXT] " in block_standalone
+
+
+def test_salience_ranking_redistribution_and_no_duplicates() -> None:
+    doc_a = _make_doc(filename="SalientA.pdf")
+    doc_b = _make_doc(filename="SalientB.pdf")
+    p_boiler = _make_passage(
+        passage_id=1,
+        doc=doc_a,
+        chunk_index=1,
+        page_number=2,
+        content="Digitally Signed Signature Not Verified For Appellant For Respondents Mezzanine Floor.",
+    )
+    p_reasoning = _make_passage(
+        passage_id=2,
+        doc=doc_a,
+        chunk_index=2,
+        page_number=3,
+        content=(
+            "Submissions: Counsel argued unconditional bank guarantees cannot be restrained absent "
+            "egregious fraud or special equities under Section 17 and Section 37 of the Act, 1996. Appeal dismissed."
+        ),
+    )
+    ranked = _rank_middle_indices([p_boiler, p_reasoning], focus=None)
+    assert ranked[0] == 1
+
+    # Redistribution gives spare global tokens to the other document without duplicates
+    pa_list = [
+        _make_passage(passage_id=10 + i, doc=doc_a, chunk_index=i, page_number=i + 1, content=f"A chunk {i}")
+        for i in range(4)
+    ]
+    pb_list = [
+        _make_passage(passage_id=20 + i, doc=doc_b, chunk_index=i, page_number=i + 1, content=f"B chunk {i}")
+        for i in range(5)
+    ]
+    idx_a, idx_b = _redistribute_unused_budget(
+        idx_a=[0, 3],
+        idx_b=[0, 4],
+        passages_a=pa_list,
+        passages_b=pb_list,
+        costs_a=[500, 400, 400, 400],
+        costs_b=[500, 400, 400, 400, 500],
+        available_tokens=2700,
+        focus=None,
+    )
+    # Used initially: 900 (A) + 1000 (B) = 1900; 800 remaining fits 1 chunk each -> 3 for A, 3 for B
+    assert len(idx_a) == len(set(idx_a)) == 3
+    assert len(idx_b) == len(set(idx_b)) == 3
