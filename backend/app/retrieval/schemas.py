@@ -1,12 +1,14 @@
 """Internal DTOs and schemas for retrieval results, filters, and index status."""
 
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator
 
 from app.db.models.enums import CommercialStatus, DocumentType
+from app.retrieval.evidence_classifier import ClassifiedEvidence
+from app.retrieval.issue_analyzer import LegalIssueProfile
 
 RetrievalMode = Literal["bm25", "semantic", "hybrid"]
 
@@ -147,6 +149,8 @@ class RetrievalResultItem:
     semantic_rank: int | None = None
     semantic_similarity: float | None = None
     rrf_score: float | None = None
+    baseline_rank: int | None = None
+    evidence_classification: ClassifiedEvidence | None = None
 
 
 @dataclass(frozen=True)
@@ -160,3 +164,5 @@ class RetrievalResponseData:
     index_metadata: dict[str, object]
     results: list[RetrievalResultItem]
     filters: SearchFilters | None = None
+    issue_profile: LegalIssueProfile | None = None
+    statutory_context_results: list[RetrievalResultItem] = field(default_factory=list)

@@ -1,0 +1,14 @@
+case_id,dimension,filter_payload,expected_eligible_passages,actual_eligible_passages,returned_count,ineligible_leaks,passed
+F01,court,"{""courts"": [""Supreme Court of India""], ""years"": null, ""benches"": null, ""document_types"": null, ""commercial_statuses"": null, ""filename_contains"": null}",948,948,10,0,True
+F02,court,"{""courts"": [""High Court of Delhi""], ""years"": null, ""benches"": null, ""document_types"": null, ""commercial_statuses"": null, ""filename_contains"": null}",307,307,10,0,True
+F03,court,"{""courts"": [""Madras High Court""], ""years"": null, ""benches"": null, ""document_types"": null, ""commercial_statuses"": null, ""filename_contains"": null}",52,52,10,0,True
+F04,document_type,"{""courts"": null, ""years"": null, ""benches"": null, ""document_types"": [""final_judgment""], ""commercial_statuses"": null, ""filename_contains"": null}",826,826,10,0,True
+F05,document_type,"{""courts"": null, ""years"": null, ""benches"": null, ""document_types"": [""procedural_order""], ""commercial_statuses"": null, ""filename_contains"": null}",38,38,10,0,True
+F06,document_type,"{""courts"": null, ""years"": null, ""benches"": null, ""document_types"": [""unknown""], ""commercial_statuses"": null, ""filename_contains"": null}",454,454,10,0,True
+F07,commercial_status,"{""courts"": null, ""years"": null, ""benches"": null, ""document_types"": null, ""commercial_statuses"": [""candidate""], ""filename_contains"": null}",112,112,10,0,True
+F08,commercial_status,"{""courts"": null, ""years"": null, ""benches"": null, ""document_types"": null, ""commercial_statuses"": [""unverified""], ""filename_contains"": null}",1206,1206,10,0,True
+F09,bench_null_exclusion,"{""courts"": null, ""years"": null, ""benches"": [""Madras""], ""document_types"": null, ""commercial_statuses"": null, ""filename_contains"": null}",52,52,10,0,True
+F10,years,"{""courts"": null, ""years"": [2024, 2025], ""benches"": null, ""document_types"": null, ""commercial_statuses"": null, ""filename_contains"": null}",113,113,10,0,True
+F11,filename_wildcard_escape,"{""courts"": null, ""years"": null, ""benches"": null, ""document_types"": null, ""commercial_statuses"": null, ""filename_contains"": ""2019_15_""}",30,30,10,0,True
+F12,compound_and,"{""courts"": [""High Court of Delhi""], ""years"": null, ""benches"": null, ""document_types"": [""final_judgment""], ""commercial_statuses"": [""candidate""], ""filename_contains"": null}",33,33,10,0,True
+F13,disjoint_empty,"{""courts"": [""Supreme Court of India""], ""years"": null, ""benches"": null, ""document_types"": null, ""commercial_statuses"": [""candidate""], ""filename_contains"": null}",0,0,0,0,True

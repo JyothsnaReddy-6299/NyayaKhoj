@@ -1,0 +1,511 @@
+{
+  "dataset": "nyayakhoj_eval_v2_expanded",
+  "corpus_scope": {
+    "documents": 73,
+    "pages": 1742,
+    "passages": 1318,
+    "courts": [
+      "Supreme Court of India",
+      "High Court of Delhi",
+      "Madras High Court",
+      "Calcutta High Court"
+    ],
+    "year_range": [
+      1959,
+      2025
+    ]
+  },
+  "annotation_provenance": {
+    "default_verification_status": "candidate_unverified",
+    "human_verified_queries": 0,
+    "candidate_or_unverified_queries": 20,
+    "human_verified_document_labels": 0,
+    "candidate_or_unverified_document_labels": 32,
+    "human_verified_passage_labels": 0,
+    "candidate_or_unverified_passage_labels": 88
+  },
+  "total_queries": 20,
+  "answerability_breakdown": {
+    "answerable": 14,
+    "partially_answerable": 2,
+    "unanswerable": 4
+  },
+  "retrieval_top_k": 10,
+  "retrieval_metrics": {
+    "hybrid": {
+      "evaluated_answerable_queries": 16,
+      "mean_latency_ms": 1477.4166666666667,
+      "passage_level": {
+        "precision_at_5": 0.3875,
+        "precision_at_10": 0.29375,
+        "recall_at_5": 0.3968253968253968,
+        "recall_at_10": 0.5695684523809523,
+        "mrr": 0.7020833333333333,
+        "ndcg_at_10": 0.5185242152787721
+      },
+      "document_level": {
+        "precision_at_5": 0.30000000000000004,
+        "precision_at_10": 0.15625,
+        "recall_at_5": 0.828125,
+        "recall_at_10": 0.84375,
+        "mrr": 0.9270833333333334,
+        "ndcg_at_10": 0.8057490409433964,
+        "mean_unique_docs_top10": 2.9375,
+        "mean_unique_relevant_docs_top10": 1.5625
+      },
+      "evidence_classification": {
+        "mean_direct_passages_top10": null,
+        "direct_evidence_query_coverage": null
+      },
+      "errors": 0,
+      "by_category": {
+        "Contractual Disputes & Breach of Contract": {
+          "evaluated_answerable_queries": 2,
+          "mean_latency_ms": 2058.055,
+          "passage_level": {
+            "precision_at_5": 0.30000000000000004,
+            "precision_at_10": 0.25,
+            "recall_at_5": 0.25,
+            "recall_at_10": 0.41666666666666663,
+            "mrr": 0.6666666666666666,
+            "ndcg_at_10": 0.2896843811505276
+          },
+          "document_level": {
+            "precision_at_5": 0.30000000000000004,
+            "precision_at_10": 0.15000000000000002,
+            "recall_at_5": 0.75,
+            "recall_at_10": 0.75,
+            "mrr": 1.0,
+            "ndcg_at_10": 0.7049273868779825,
+            "mean_unique_docs_top10": 2.5,
+            "mean_unique_relevant_docs_top10": 1.5
+          },
+          "evidence_classification": {
+            "mean_direct_passages_top10": null,
+            "direct_evidence_query_coverage": null
+          }
+        },
+        "Arbitration & Arbitration Agreements": {
+          "evaluated_answerable_queries": 2,
+          "mean_latency_ms": 1990.575,
+          "passage_level": {
+            "precision_at_5": 0.1,
+            "precision_at_10": 0.15,
+            "recall_at_5": 0.05555555555555555,
+            "recall_at_10": 0.16666666666666666,
+            "mrr": 0.1,
+            "ndcg_at_10": 0.130525331081472
+          },
+          "document_level": {
+            "precision_at_5": 0.30000000000000004,
+            "precision_at_10": 0.15000000000000002,
+            "recall_at_5": 0.5,
+            "recall_at_10": 0.5,
+            "mrr": 0.75,
+            "ndcg_at_10": 0.5519530959649148,
+            "mean_unique_docs_top10": 3.0,
+            "mean_unique_relevant_docs_top10": 1.5
+          },
+          "evidence_classification": {
+            "mean_direct_passages_top10": null,
+            "direct_evidence_query_coverage": null
+          }
+        },
+        "Commercial Court Jurisdiction": {
+          "evaluated_answerable_queries": 2,
+          "mean_latency_ms": 1254.315,
+          "passage_level": {
+            "precision_at_5": 0.5,
+            "precision_at_10": 0.4,
+            "recall_at_5": 0.625,
+            "recall_at_10": 0.8125,
+            "mrr": 1.0,
+            "ndcg_at_10": 0.7902270326688108
+          },
+          "document_level": {
+            "precision_at_5": 0.30000000000000004,
+            "precision_at_10": 0.15000000000000002,
+            "recall_at_5": 1.0,
+            "recall_at_10": 1.0,
+            "mrr": 1.0,
+            "ndcg_at_10": 1.0,
+            "mean_unique_docs_top10": 3.0,
+            "mean_unique_relevant_docs_top10": 1.5
+          },
+          "evidence_classification": {
+            "mean_direct_passages_top10": null,
+            "direct_evidence_query_coverage": null
+          }
+        },
+        "Interim Relief & Injunctions": {
+          "evaluated_answerable_queries": 2,
+          "mean_latency_ms": 1331.65,
+          "passage_level": {
+            "precision_at_5": 0.3,
+            "precision_at_10": 0.15,
+            "recall_at_5": 0.21428571428571427,
+            "recall_at_10": 0.21428571428571427,
+            "mrr": 0.5,
+            "ndcg_at_10": 0.3243247091724774
+          },
+          "document_level": {
+            "precision_at_5": 0.30000000000000004,
+            "precision_at_10": 0.15000000000000002,
+            "recall_at_5": 0.75,
+            "recall_at_10": 0.75,
+            "mrr": 0.6666666666666666,
+            "ndcg_at_10": 0.6532867981913646,
+            "mean_unique_docs_top10": 3.5,
+            "mean_unique_relevant_docs_top10": 1.5
+          },
+          "evidence_classification": {
+            "mean_direct_passages_top10": null,
+            "direct_evidence_query_coverage": null
+          }
+        },
+        "Specific Performance": {
+          "evaluated_answerable_queries": 2,
+          "mean_latency_ms": 1243.47,
+          "passage_level": {
+            "precision_at_5": 0.7,
+            "precision_at_10": 0.5,
+            "recall_at_5": 0.7083333333333333,
+            "recall_at_10": 1.0,
+            "mrr": 1.0,
+            "ndcg_at_10": 0.942741400345605
+          },
+          "document_level": {
+            "precision_at_5": 0.30000000000000004,
+            "precision_at_10": 0.15000000000000002,
+            "recall_at_5": 1.0,
+            "recall_at_10": 1.0,
+            "mrr": 1.0,
+            "ndcg_at_10": 1.0,
+            "mean_unique_docs_top10": 2.5,
+            "mean_unique_relevant_docs_top10": 1.5
+          },
+          "evidence_classification": {
+            "mean_direct_passages_top10": null,
+            "direct_evidence_query_coverage": null
+          }
+        },
+        "Limitation & Maintainability": {
+          "evaluated_answerable_queries": 2,
+          "mean_latency_ms": 1265.335,
+          "passage_level": {
+            "precision_at_5": 0.6000000000000001,
+            "precision_at_10": 0.44999999999999996,
+            "recall_at_5": 0.6666666666666666,
+            "recall_at_10": 1.0,
+            "mrr": 1.0,
+            "ndcg_at_10": 0.9038677717126672
+          },
+          "document_level": {
+            "precision_at_5": 0.30000000000000004,
+            "precision_at_10": 0.15000000000000002,
+            "recall_at_5": 1.0,
+            "recall_at_10": 1.0,
+            "mrr": 1.0,
+            "ndcg_at_10": 1.0,
+            "mean_unique_docs_top10": 2.5,
+            "mean_unique_relevant_docs_top10": 1.5
+          },
+          "evidence_classification": {
+            "mean_direct_passages_top10": null,
+            "direct_evidence_query_coverage": null
+          }
+        },
+        "Recovery of Money & Damages": {
+          "evaluated_answerable_queries": 2,
+          "mean_latency_ms": 1192.3400000000001,
+          "passage_level": {
+            "precision_at_5": 0.30000000000000004,
+            "precision_at_10": 0.25,
+            "recall_at_5": 0.3333333333333333,
+            "recall_at_10": 0.5,
+            "mrr": 0.35,
+            "ndcg_at_10": 0.33962046951547853
+          },
+          "document_level": {
+            "precision_at_5": 0.30000000000000004,
+            "precision_at_10": 0.15000000000000002,
+            "recall_at_5": 1.0,
+            "recall_at_10": 1.0,
+            "mrr": 1.0,
+            "ndcg_at_10": 0.8983537904952533,
+            "mean_unique_docs_top10": 2.0,
+            "mean_unique_relevant_docs_top10": 1.5
+          },
+          "evidence_classification": {
+            "mean_direct_passages_top10": null,
+            "direct_evidence_query_coverage": null
+          }
+        },
+        "Appeal & Procedural Issues": {
+          "evaluated_answerable_queries": 2,
+          "mean_latency_ms": 1310.205,
+          "passage_level": {
+            "precision_at_5": 0.30000000000000004,
+            "precision_at_10": 0.2,
+            "recall_at_5": 0.3214285714285714,
+            "recall_at_10": 0.4464285714285714,
+            "mrr": 1.0,
+            "ndcg_at_10": 0.42720262658313857
+          },
+          "document_level": {
+            "precision_at_5": 0.30000000000000004,
+            "precision_at_10": 0.2,
+            "recall_at_5": 0.625,
+            "recall_at_10": 0.75,
+            "mrr": 1.0,
+            "ndcg_at_10": 0.6374712560176559,
+            "mean_unique_docs_top10": 4.5,
+            "mean_unique_relevant_docs_top10": 2.0
+          },
+          "evidence_classification": {
+            "mean_direct_passages_top10": null,
+            "direct_evidence_query_coverage": null
+          }
+        }
+      }
+    },
+    "hybrid_issue_adaptive": {
+      "evaluated_answerable_queries": 16,
+      "mean_latency_ms": 1765.8672222222222,
+      "passage_level": {
+        "precision_at_5": 0.3375,
+        "precision_at_10": 0.2375,
+        "recall_at_5": 0.3447420634920635,
+        "recall_at_10": 0.48623511904761907,
+        "mrr": 0.6620535714285715,
+        "ndcg_at_10": 0.4695199596772534
+      },
+      "document_level": {
+        "precision_at_5": 0.325,
+        "precision_at_10": 0.16875,
+        "recall_at_5": 0.875,
+        "recall_at_10": 0.890625,
+        "mrr": 0.8770833333333333,
+        "ndcg_at_10": 0.8428695350013921,
+        "mean_unique_docs_top10": 4.125,
+        "mean_unique_relevant_docs_top10": 1.6875
+      },
+      "evidence_classification": {
+        "mean_direct_passages_top10": 8.25,
+        "direct_evidence_query_coverage": 1.0
+      },
+      "errors": 0,
+      "by_category": {
+        "Contractual Disputes & Breach of Contract": {
+          "evaluated_answerable_queries": 2,
+          "mean_latency_ms": 1846.375,
+          "passage_level": {
+            "precision_at_5": 0.4,
+            "precision_at_10": 0.2,
+            "recall_at_5": 0.3333333333333333,
+            "recall_at_10": 0.3333333333333333,
+            "mrr": 0.75,
+            "ndcg_at_10": 0.31423150354948115
+          },
+          "document_level": {
+            "precision_at_5": 0.4,
+            "precision_at_10": 0.2,
+            "recall_at_5": 1.0,
+            "recall_at_10": 1.0,
+            "mrr": 1.0,
+            "ndcg_at_10": 0.8983537904952533,
+            "mean_unique_docs_top10": 3.5,
+            "mean_unique_relevant_docs_top10": 2.0
+          },
+          "evidence_classification": {
+            "mean_direct_passages_top10": 9.5,
+            "direct_evidence_query_coverage": 1.0
+          }
+        },
+        "Arbitration & Arbitration Agreements": {
+          "evaluated_answerable_queries": 2,
+          "mean_latency_ms": 1772.72,
+          "passage_level": {
+            "precision_at_5": 0.1,
+            "precision_at_10": 0.15,
+            "recall_at_5": 0.05555555555555555,
+            "recall_at_10": 0.16666666666666666,
+            "mrr": 0.125,
+            "ndcg_at_10": 0.13855085997570143
+          },
+          "document_level": {
+            "precision_at_5": 0.4,
+            "precision_at_10": 0.2,
+            "recall_at_5": 0.625,
+            "recall_at_10": 0.625,
+            "mrr": 0.75,
+            "ndcg_at_10": 0.6466285665053181,
+            "mean_unique_docs_top10": 4.0,
+            "mean_unique_relevant_docs_top10": 2.0
+          },
+          "evidence_classification": {
+            "mean_direct_passages_top10": 8.5,
+            "direct_evidence_query_coverage": 1.0
+          }
+        },
+        "Commercial Court Jurisdiction": {
+          "evaluated_answerable_queries": 2,
+          "mean_latency_ms": 1806.38,
+          "passage_level": {
+            "precision_at_5": 0.2,
+            "precision_at_10": 0.2,
+            "recall_at_5": 0.3333333333333333,
+            "recall_at_10": 0.5625,
+            "mrr": 0.5714285714285714,
+            "ndcg_at_10": 0.4513179208415423
+          },
+          "document_level": {
+            "precision_at_5": 0.30000000000000004,
+            "precision_at_10": 0.15000000000000002,
+            "recall_at_5": 1.0,
+            "recall_at_10": 1.0,
+            "mrr": 1.0,
+            "ndcg_at_10": 0.9598603945740938,
+            "mean_unique_docs_top10": 4.5,
+            "mean_unique_relevant_docs_top10": 1.5
+          },
+          "evidence_classification": {
+            "mean_direct_passages_top10": 7.0,
+            "direct_evidence_query_coverage": 1.0
+          }
+        },
+        "Interim Relief & Injunctions": {
+          "evaluated_answerable_queries": 2,
+          "mean_latency_ms": 1811.01,
+          "passage_level": {
+            "precision_at_5": 0.3,
+            "precision_at_10": 0.15,
+            "recall_at_5": 0.21428571428571427,
+            "recall_at_10": 0.21428571428571427,
+            "mrr": 0.5,
+            "ndcg_at_10": 0.335230431091685
+          },
+          "document_level": {
+            "precision_at_5": 0.30000000000000004,
+            "precision_at_10": 0.15000000000000002,
+            "recall_at_5": 0.75,
+            "recall_at_10": 0.75,
+            "mrr": 0.6666666666666666,
+            "ndcg_at_10": 0.6532867981913646,
+            "mean_unique_docs_top10": 4.5,
+            "mean_unique_relevant_docs_top10": 1.5
+          },
+          "evidence_classification": {
+            "mean_direct_passages_top10": 9.0,
+            "direct_evidence_query_coverage": 1.0
+          }
+        },
+        "Specific Performance": {
+          "evaluated_answerable_queries": 2,
+          "mean_latency_ms": 1786.99,
+          "passage_level": {
+            "precision_at_5": 0.6000000000000001,
+            "precision_at_10": 0.45,
+            "recall_at_5": 0.5833333333333333,
+            "recall_at_10": 0.9166666666666667,
+            "mrr": 1.0,
+            "ndcg_at_10": 0.8372279971106262
+          },
+          "document_level": {
+            "precision_at_5": 0.30000000000000004,
+            "precision_at_10": 0.15000000000000002,
+            "recall_at_5": 1.0,
+            "recall_at_10": 1.0,
+            "mrr": 1.0,
+            "ndcg_at_10": 1.0,
+            "mean_unique_docs_top10": 4.5,
+            "mean_unique_relevant_docs_top10": 1.5
+          },
+          "evidence_classification": {
+            "mean_direct_passages_top10": 7.0,
+            "direct_evidence_query_coverage": 1.0
+          }
+        },
+        "Limitation & Maintainability": {
+          "evaluated_answerable_queries": 2,
+          "mean_latency_ms": 1722.955,
+          "passage_level": {
+            "precision_at_5": 0.6000000000000001,
+            "precision_at_10": 0.4,
+            "recall_at_5": 0.6666666666666666,
+            "recall_at_10": 0.9166666666666667,
+            "mrr": 1.0,
+            "ndcg_at_10": 0.8405713617630206
+          },
+          "document_level": {
+            "precision_at_5": 0.30000000000000004,
+            "precision_at_10": 0.15000000000000002,
+            "recall_at_5": 1.0,
+            "recall_at_10": 1.0,
+            "mrr": 1.0,
+            "ndcg_at_10": 1.0,
+            "mean_unique_docs_top10": 4.0,
+            "mean_unique_relevant_docs_top10": 1.5
+          },
+          "evidence_classification": {
+            "mean_direct_passages_top10": 9.5,
+            "direct_evidence_query_coverage": 1.0
+          }
+        },
+        "Recovery of Money & Damages": {
+          "evaluated_answerable_queries": 2,
+          "mean_latency_ms": 1568.865,
+          "passage_level": {
+            "precision_at_5": 0.2,
+            "precision_at_10": 0.15000000000000002,
+            "recall_at_5": 0.25,
+            "recall_at_10": 0.3333333333333333,
+            "mrr": 0.75,
+            "ndcg_at_10": 0.43533893092971965
+          },
+          "document_level": {
+            "precision_at_5": 0.30000000000000004,
+            "precision_at_10": 0.15000000000000002,
+            "recall_at_5": 1.0,
+            "recall_at_10": 1.0,
+            "mrr": 1.0,
+            "ndcg_at_10": 1.0,
+            "mean_unique_docs_top10": 2.5,
+            "mean_unique_relevant_docs_top10": 1.5
+          },
+          "evidence_classification": {
+            "mean_direct_passages_top10": 6.0,
+            "direct_evidence_query_coverage": 1.0
+          }
+        },
+        "Appeal & Procedural Issues": {
+          "evaluated_answerable_queries": 2,
+          "mean_latency_ms": 1575.795,
+          "passage_level": {
+            "precision_at_5": 0.30000000000000004,
+            "precision_at_10": 0.2,
+            "recall_at_5": 0.3214285714285714,
+            "recall_at_10": 0.4464285714285714,
+            "mrr": 0.6,
+            "ndcg_at_10": 0.40369067215625076
+          },
+          "document_level": {
+            "precision_at_5": 0.30000000000000004,
+            "precision_at_10": 0.2,
+            "recall_at_5": 0.625,
+            "recall_at_10": 0.75,
+            "mrr": 0.6,
+            "ndcg_at_10": 0.5848267302451071,
+            "mean_unique_docs_top10": 5.5,
+            "mean_unique_relevant_docs_top10": 2.0
+          },
+          "evidence_classification": {
+            "mean_direct_passages_top10": 9.5,
+            "direct_evidence_query_coverage": 1.0
+          }
+        }
+      }
+    }
+  },
+  "qa_cases_recorded": 0
+}

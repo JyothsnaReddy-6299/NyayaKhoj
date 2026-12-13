@@ -1,0 +1,571 @@
+{
+  "dataset_name": "nyayakhoj_eval_v2_expanded",
+  "created_at": "2026-12-13",
+  "annotation_policy": {
+    "verification_status": "candidate_unverified",
+    "note": "Expanded 73-document annotations were inspected from actual PostgreSQL passages and physical PDF page spans by the system developer and have not yet undergone independent legal-domain human adjudication. Do not present candidate_unverified labels as a gold-standard TREC benchmark."
+  },
+  "corpus_scope": {
+    "documents": 73,
+    "pages": 1742,
+    "passages": 1318,
+    "courts": [
+      "Supreme Court of India",
+      "High Court of Delhi",
+      "Madras High Court",
+      "Calcutta High Court"
+    ],
+    "year_range": [1959, 2025]
+  },
+  "relevance_scale": {
+    "0": "Not relevant to the query",
+    "1": "Partially relevant / secondary or contextual discussion",
+    "2": "Highly relevant / primary direct authority addressing the query"
+  },
+  "queries": [
+    {
+      "query_id": "E01",
+      "category": "Contractual Disputes & Breach of Contract",
+      "question": "When is time deemed to be of the essence of a construction contract under Section 55 of the Indian Contract Act, and is rescission valid when extension or fine clauses exist?",
+      "answerability": "answerable",
+      "label_status": "candidate_unverified",
+      "expected_documents": [
+        {
+          "document_id": "da83fdcf-08c2-48a1-89d5-f675ca109763",
+          "original_filename": "1979_2_1147_1159_EN.pdf",
+          "relevance_grade": 2,
+          "expected_pages": [1, 2, 7, 8, 12, 13],
+          "label_status": "candidate_unverified"
+        },
+        {
+          "document_id": "71436904-5e13-477d-bb87-9e0fad6a7807",
+          "original_filename": "S_2006_2_409_487_EN.pdf",
+          "relevance_grade": 1,
+          "expected_pages": [8, 9, 48, 49, 50],
+          "label_status": "candidate_unverified"
+        }
+      ],
+      "expected_passages": [
+        {"passage_id": 778, "relevance_grade": 2, "pages": [1, 2], "label_status": "candidate_unverified"},
+        {"passage_id": 779, "relevance_grade": 2, "pages": [1, 2], "label_status": "candidate_unverified"},
+        {"passage_id": 785, "relevance_grade": 2, "pages": [7, 8], "label_status": "candidate_unverified"},
+        {"passage_id": 790, "relevance_grade": 2, "pages": [12, 13], "label_status": "candidate_unverified"},
+        {"passage_id": 829, "relevance_grade": 1, "pages": [8, 9], "label_status": "candidate_unverified"},
+        {"passage_id": 860, "relevance_grade": 1, "pages": [48, 49, 50], "label_status": "candidate_unverified"}
+      ],
+      "evidence_explanation": "Hind Construction Contractors v. State of Maharashtra (passages 778, 779, 785, 790) holds that time was not of the essence given extension and penalty clauses and sets aside wrongful rescission; McDermott v. Burn Standard (passages 829, 860) discusses Section 55 Contract Act notice and repudiation."
+    },
+    {
+      "query_id": "E02",
+      "category": "Contractual Disputes & Breach of Contract",
+      "question": "How are ambiguous commercial contract clauses shifting service tax liability construed under contra proferentem, and when does contractual waiver under Section 63 fail against public interest?",
+      "answerability": "answerable",
+      "label_status": "candidate_unverified",
+      "expected_documents": [
+        {
+          "document_id": "9e142653-d807-4d17-bbf0-7f2c0e117877",
+          "original_filename": "2012_4_1_23_EN.pdf",
+          "relevance_grade": 2,
+          "expected_pages": [1, 2, 7, 8, 17, 18, 19],
+          "label_status": "candidate_unverified"
+        },
+        {
+          "document_id": "30049f5a-a389-4df1-81a6-f9fcf3d3761d",
+          "original_filename": "2016_9_901_952_EN.pdf",
+          "relevance_grade": 2,
+          "expected_pages": [1, 2, 3, 4, 32, 33, 34],
+          "label_status": "candidate_unverified"
+        }
+      ],
+      "expected_passages": [
+        {"passage_id": 948, "relevance_grade": 2, "pages": [1, 2], "label_status": "candidate_unverified"},
+        {"passage_id": 952, "relevance_grade": 1, "pages": [7, 8], "label_status": "candidate_unverified"},
+        {"passage_id": 959, "relevance_grade": 2, "pages": [17, 18, 19], "label_status": "candidate_unverified"},
+        {"passage_id": 183, "relevance_grade": 2, "pages": [1, 2], "label_status": "candidate_unverified"},
+        {"passage_id": 185, "relevance_grade": 2, "pages": [3, 4], "label_status": "candidate_unverified"},
+        {"passage_id": 208, "relevance_grade": 2, "pages": [32, 33, 34], "label_status": "candidate_unverified"}
+      ],
+      "evidence_explanation": "Rashtriya Ispat Nigam v. Dewan Chand (passages 948, 952, 959) addresses service tax clause interpretation and contra proferentem; All India Power Engineer Federation v. Sasan Power (passages 183, 185, 208) holds Section 63 waiver cannot defeat public interest in tariff PPAs."
+    },
+    {
+      "query_id": "E03",
+      "category": "Arbitration & Arbitration Agreements",
+      "question": "When is unilateral appointment of a sole arbitrator by an interested party invalid under Section 12(5), requiring substitution or appointment under Section 11(6)?",
+      "answerability": "answerable",
+      "label_status": "candidate_unverified",
+      "expected_documents": [
+        {
+          "document_id": "e878319e-1668-4142-9d8e-f593806f74e4",
+          "original_filename": "2019_17_275_304_EN.pdf",
+          "relevance_grade": 2,
+          "expected_pages": [1, 2, 17, 18],
+          "label_status": "candidate_unverified"
+        },
+        {
+          "document_id": "7024ebcc-b468-4b9e-89b1-acbf8703d63b",
+          "original_filename": "HCMA012159252023_1_2024-02-15.pdf",
+          "relevance_grade": 2,
+          "expected_pages": [1, 2, 3, 4],
+          "label_status": "candidate_unverified"
+        }
+      ],
+      "expected_passages": [
+        {"passage_id": 1173, "relevance_grade": 2, "pages": [1, 2], "label_status": "candidate_unverified"},
+        {"passage_id": 1186, "relevance_grade": 2, "pages": [17, 18], "label_status": "candidate_unverified"},
+        {"passage_id": 91, "relevance_grade": 2, "pages": [1, 2], "label_status": "candidate_unverified"},
+        {"passage_id": 92, "relevance_grade": 1, "pages": [2, 3, 4], "label_status": "candidate_unverified"}
+      ],
+      "evidence_explanation": "Perkins Eastman v. HSCC (passages 1173, 1186) bars interested parties from unilaterally appointing a sole arbitrator; Madras High Court Arb.O.P. 588/2023 (passages 91, 92) appoints a substitute arbitrator under Section 11(6) after Perkins-triggered recusal."
+    },
+    {
+      "query_id": "E04",
+      "category": "Arbitration & Arbitration Agreements",
+      "question": "What are the post-2015 Amendment grounds for setting aside a domestic arbitral award for patent illegality, unintelligible reasons under Section 31(3), or perversity under Section 34?",
+      "answerability": "answerable",
+      "label_status": "candidate_unverified",
+      "expected_documents": [
+        {
+          "document_id": "21edef8b-201f-48dc-a122-09546fd69ccc",
+          "original_filename": "2019_7_522_606_EN.pdf",
+          "relevance_grade": 2,
+          "expected_pages": [1, 2, 3, 4, 5],
+          "label_status": "candidate_unverified"
+        },
+        {
+          "document_id": "5ed55853-9ed3-4346-8225-8fa27e6d1456",
+          "original_filename": "2019_15_295_317_EN.pdf",
+          "relevance_grade": 2,
+          "expected_pages": [1, 2, 4, 5, 6, 7],
+          "label_status": "candidate_unverified"
+        },
+        {
+          "document_id": "a11cc96c-e3f0-4d0b-885f-7e057a20884f",
+          "original_filename": "2021_5_984_1021_EN.pdf",
+          "relevance_grade": 2,
+          "expected_pages": [2, 3, 4],
+          "label_status": "candidate_unverified"
+        },
+        {
+          "document_id": "1c1398b1-23b2-45a7-808d-8c3599078d8e",
+          "original_filename": "DLHC010171312022_1_2024-05-22.pdf",
+          "relevance_grade": 1,
+          "expected_pages": [19, 20, 25, 26, 27],
+          "label_status": "candidate_unverified"
+        }
+      ],
+      "expected_passages": [
+        {"passage_id": 1198, "relevance_grade": 2, "pages": [1, 2], "label_status": "candidate_unverified"},
+        {"passage_id": 1200, "relevance_grade": 2, "pages": [3, 4], "label_status": "candidate_unverified"},
+        {"passage_id": 1201, "relevance_grade": 2, "pages": [4, 5], "label_status": "candidate_unverified"},
+        {"passage_id": 127, "relevance_grade": 2, "pages": [1, 2], "label_status": "candidate_unverified"},
+        {"passage_id": 131, "relevance_grade": 2, "pages": [5, 6, 7], "label_status": "candidate_unverified"},
+        {"passage_id": 1300, "relevance_grade": 2, "pages": [2, 3], "label_status": "candidate_unverified"},
+        {"passage_id": 1301, "relevance_grade": 2, "pages": [3, 4], "label_status": "candidate_unverified"},
+        {"passage_id": 27, "relevance_grade": 1, "pages": [19, 20], "label_status": "candidate_unverified"},
+        {"passage_id": 31, "relevance_grade": 1, "pages": [25, 26, 27], "label_status": "candidate_unverified"}
+      ],
+      "evidence_explanation": "Ssangyong (1198, 1200, 1201), Dyna Technologies (127, 131), DAMEPL (1300, 1301), and ISPRL v. SK Engineering (27, 31) establish the post-2015 Section 34(2A) patent illegality, perversity, and Section 31(3) reasoned-award standards."
+    },
+    {
+      "query_id": "E05",
+      "category": "Commercial Court Jurisdiction",
+      "question": "Can pending Section 34 arbitration challenge proceedings continue or undecided creditor claims survive after approval of a Resolution Plan under Section 31 of the IBC?",
+      "answerability": "answerable",
+      "label_status": "candidate_unverified",
+      "expected_documents": [
+        {
+          "document_id": "aa9fb627-0cea-4303-81ae-7b0075789b86",
+          "original_filename": "WBCHCO0051942008_1_2021-05-07.pdf",
+          "relevance_grade": 2,
+          "expected_pages": [1, 2, 3, 9, 10, 11, 12, 13, 17, 18],
+          "label_status": "candidate_unverified"
+        },
+        {
+          "document_id": "c2335503-c0de-42f5-9992-39eab57f9361",
+          "original_filename": "2021_13_737_822_EN.pdf",
+          "relevance_grade": 2,
+          "expected_pages": [1, 2, 3, 4, 47, 48],
+          "label_status": "candidate_unverified"
+        }
+      ],
+      "expected_passages": [
+        {"passage_id": 225, "relevance_grade": 1, "pages": [1, 2, 3], "label_status": "candidate_unverified"},
+        {"passage_id": 230, "relevance_grade": 2, "pages": [9, 10, 11], "label_status": "candidate_unverified"},
+        {"passage_id": 231, "relevance_grade": 2, "pages": [11, 12, 13], "label_status": "candidate_unverified"},
+        {"passage_id": 235, "relevance_grade": 2, "pages": [17, 18], "label_status": "candidate_unverified"},
+        {"passage_id": 446, "relevance_grade": 2, "pages": [1, 2], "label_status": "candidate_unverified"},
+        {"passage_id": 447, "relevance_grade": 2, "pages": [2, 3], "label_status": "candidate_unverified"},
+        {"passage_id": 448, "relevance_grade": 1, "pages": [3, 4], "label_status": "candidate_unverified"},
+        {"passage_id": 488, "relevance_grade": 2, "pages": [47, 48], "label_status": "candidate_unverified"}
+      ],
+      "evidence_explanation": "Sirpur Paper Mills v. I.K. Merchants (passages 230, 231, 235) disposes of an arbitration setting-aside application as infructuous after IBC Section 31 plan approval, applying Ghanashyam Mishra (passages 446, 447, 448, 488) on extinguishment of claims."
+    },
+    {
+      "query_id": "E06",
+      "category": "Commercial Court Jurisdiction",
+      "question": "Can consent, waiver, estoppel, or res judicata confer subject-matter jurisdiction on a statutory tribunal or Civil Court over disputes excluded by statute?",
+      "answerability": "answerable",
+      "label_status": "candidate_unverified",
+      "expected_documents": [
+        {
+          "document_id": "4c93c4d8-1154-4f61-b4e3-12723533fb47",
+          "original_filename": "1975_2_32_36_EN.pdf",
+          "relevance_grade": 2,
+          "expected_pages": [1, 4, 5],
+          "label_status": "candidate_unverified"
+        }
+      ],
+      "expected_passages": [
+        {"passage_id": 236, "relevance_grade": 2, "pages": [1], "label_status": "candidate_unverified"},
+        {"passage_id": 240, "relevance_grade": 2, "pages": [4, 5], "label_status": "candidate_unverified"},
+        {"passage_id": 241, "relevance_grade": 2, "pages": [5], "label_status": "candidate_unverified"}
+      ],
+      "evidence_explanation": "P. Dasa Muni Reddy v. P. Appa Rao (passages 236, 240, 241) distinguishes want of inherent jurisdiction from irregular exercise and holds neither consent, estoppel, nor res judicata can confer excluded statutory jurisdiction."
+    },
+    {
+      "query_id": "E07",
+      "category": "Interim Relief & Injunctions",
+      "question": "When can a court restrain the invocation or encashment of an unconditional and irrevocable bank guarantee on grounds of established fraud or irretrievable injustice?",
+      "answerability": "answerable",
+      "label_status": "candidate_unverified",
+      "expected_documents": [
+        {
+          "document_id": "b9525155-2e73-45f9-8452-ac796076dc37",
+          "original_filename": "2019_15_368_383_EN.pdf",
+          "relevance_grade": 2,
+          "expected_pages": [1, 2, 11, 12, 13, 14],
+          "label_status": "candidate_unverified"
+        },
+        {
+          "document_id": "18c59b8c-5604-424d-8b6b-5a54f928a6f2",
+          "original_filename": "DLHC010162872024_1_2024-04-01.pdf",
+          "relevance_grade": 2,
+          "expected_pages": [2, 3, 4, 12, 13, 14, 17],
+          "label_status": "candidate_unverified"
+        }
+      ],
+      "expected_passages": [
+        {"passage_id": 1029, "relevance_grade": 2, "pages": [1, 2], "label_status": "candidate_unverified"},
+        {"passage_id": 1037, "relevance_grade": 2, "pages": [11, 12, 13], "label_status": "candidate_unverified"},
+        {"passage_id": 1038, "relevance_grade": 2, "pages": [13, 14], "label_status": "candidate_unverified"},
+        {"passage_id": 2, "relevance_grade": 1, "pages": [2, 3, 4], "label_status": "candidate_unverified"},
+        {"passage_id": 9, "relevance_grade": 2, "pages": [12, 13], "label_status": "candidate_unverified"},
+        {"passage_id": 10, "relevance_grade": 2, "pages": [13, 14], "label_status": "candidate_unverified"},
+        {"passage_id": 13, "relevance_grade": 1, "pages": [17], "label_status": "candidate_unverified"}
+      ],
+      "evidence_explanation": "Standard Chartered Bank v. HEC (passages 1029, 1037, 1038) and Ramky Infrastructure v. NHIDCL (passages 2, 9, 10, 13) reiterate that unconditional bank guarantees cannot be restrained absent egregious fraud or irretrievable injustice / special equities."
+    },
+    {
+      "query_id": "E08",
+      "category": "Interim Relief & Injunctions",
+      "question": "What interim preservation orders and directions to furnish security can an Arbitral Tribunal or Court grant under Section 9 and Section 17 of the Arbitration Act?",
+      "answerability": "answerable",
+      "label_status": "candidate_unverified",
+      "expected_documents": [
+        {
+          "document_id": "82b51024-a92f-48eb-8882-74ce77931d8f",
+          "original_filename": "DLHC010177212020_1_2020-09-17.pdf",
+          "relevance_grade": 2,
+          "expected_pages": [32, 33, 34, 48, 49, 54, 55, 56, 66, 67, 68],
+          "label_status": "candidate_unverified"
+        },
+        {
+          "document_id": "bb4e0614-5ffc-4599-8c9f-0d188ef51db4",
+          "original_filename": "DLHC010588922025_1_2025-08-20.pdf",
+          "relevance_grade": 2,
+          "expected_pages": [1, 2, 3, 4],
+          "label_status": "candidate_unverified"
+        }
+      ],
+      "expected_passages": [
+        {"passage_id": 596, "relevance_grade": 2, "pages": [32, 33, 34], "label_status": "candidate_unverified"},
+        {"passage_id": 606, "relevance_grade": 2, "pages": [48, 49], "label_status": "candidate_unverified"},
+        {"passage_id": 611, "relevance_grade": 1, "pages": [54, 55, 56], "label_status": "candidate_unverified"},
+        {"passage_id": 619, "relevance_grade": 2, "pages": [66, 67, 68], "label_status": "candidate_unverified"},
+        {"passage_id": 97, "relevance_grade": 2, "pages": [1, 2], "label_status": "candidate_unverified"},
+        {"passage_id": 98, "relevance_grade": 1, "pages": [2, 3, 4], "label_status": "candidate_unverified"}
+      ],
+      "evidence_explanation": "Dinesh Gupta v. Anand Gupta (passages 596, 606, 611, 619) analyzes Section 17(1)(b)/(e) security directions and parallels with Section 9; RCC Developers v. Northern Railway (passages 97, 98) examines Section 9 preservation of measurement and contract amounts."
+    },
+    {
+      "query_id": "E09",
+      "category": "Specific Performance",
+      "question": "Under the Specific Relief Act, 1963 as amended in 2018 (Sections 10, 14(d), 20A, and 41(ha)), when is a commercial highway concession contract determinable and barred from specific performance or injunction?",
+      "answerability": "partially_answerable",
+      "label_status": "candidate_unverified",
+      "expected_documents": [
+        {
+          "document_id": "af662740-4107-42a9-9578-b89232a34012",
+          "original_filename": "DLHC010406952022_1_2022-12-20.pdf",
+          "relevance_grade": 2,
+          "expected_pages": [8, 9, 10, 11, 12, 13, 17, 18, 34, 35, 36, 37],
+          "label_status": "candidate_unverified"
+        }
+      ],
+      "expected_passages": [
+        {"passage_id": 706, "relevance_grade": 2, "pages": [8, 9], "label_status": "candidate_unverified"},
+        {"passage_id": 707, "relevance_grade": 2, "pages": [9, 10, 11], "label_status": "candidate_unverified"},
+        {"passage_id": 708, "relevance_grade": 2, "pages": [11, 12, 13], "label_status": "candidate_unverified"},
+        {"passage_id": 712, "relevance_grade": 1, "pages": [17, 18], "label_status": "candidate_unverified"},
+        {"passage_id": 724, "relevance_grade": 2, "pages": [34, 35, 36], "label_status": "candidate_unverified"},
+        {"passage_id": 725, "relevance_grade": 2, "pages": [36, 37], "label_status": "candidate_unverified"}
+      ],
+      "evidence_explanation": "Partially answerable (single judgment in corpus): Supreme Panvel Indapur Tollways (passages 706-708, 712, 724, 725) directly examines post-2018 Sections 10, 14(d), 20A, and 41(ha) of the Specific Relief Act on determinable infrastructure concession contracts."
+    },
+    {
+      "query_id": "E10",
+      "category": "Specific Performance",
+      "question": "Does the power to grant interim measures under Section 9 of the Arbitration Act operate independently of the statutory restrictions in the Specific Relief Act?",
+      "answerability": "partially_answerable",
+      "label_status": "candidate_unverified",
+      "expected_documents": [
+        {
+          "document_id": "d5f5626d-9a87-41f3-9193-b62bb17e1fb1",
+          "original_filename": "DLHC010460852022_1_2023-04-11.pdf",
+          "relevance_grade": 2,
+          "expected_pages": [15, 16, 17],
+          "label_status": "candidate_unverified"
+        },
+        {
+          "document_id": "82b51024-a92f-48eb-8882-74ce77931d8f",
+          "original_filename": "DLHC010177212020_1_2020-09-17.pdf",
+          "relevance_grade": 2,
+          "expected_pages": [48, 49, 50, 51, 52],
+          "label_status": "candidate_unverified"
+        }
+      ],
+      "expected_passages": [
+        {"passage_id": 265, "relevance_grade": 2, "pages": [15, 16], "label_status": "candidate_unverified"},
+        {"passage_id": 266, "relevance_grade": 2, "pages": [16, 17], "label_status": "candidate_unverified"},
+        {"passage_id": 606, "relevance_grade": 2, "pages": [48, 49], "label_status": "candidate_unverified"},
+        {"passage_id": 608, "relevance_grade": 2, "pages": [50, 51, 52], "label_status": "candidate_unverified"}
+      ],
+      "evidence_explanation": "Tahal Consulting Engineers (passages 265, 266) and Dinesh Gupta (passages 606, 608) directly discuss conflicting High Court views on whether Specific Relief Act restrictions control Section 9 and Section 17 interim relief."
+    },
+    {
+      "query_id": "E11",
+      "category": "Limitation & Maintainability",
+      "question": "Does Section 34(3) of the Arbitration and Conciliation Act expressly exclude Section 5 of the Limitation Act, 1963 beyond the statutory three months plus thirty days period?",
+      "answerability": "answerable",
+      "label_status": "candidate_unverified",
+      "expected_documents": [
+        {
+          "document_id": "bea8c772-cfda-43a9-ad7a-9dcf3ff1468b",
+          "original_filename": "S_2001_3_619_626_EN.pdf",
+          "relevance_grade": 2,
+          "expected_pages": [1, 2, 3, 4, 5, 6, 7, 8],
+          "label_status": "candidate_unverified"
+        },
+        {
+          "document_id": "6ae3132d-52e8-432b-875d-72824cb83280",
+          "original_filename": "2010_4_46_67_EN.pdf",
+          "relevance_grade": 1,
+          "expected_pages": [18, 19, 20],
+          "label_status": "candidate_unverified"
+        }
+      ],
+      "expected_passages": [
+        {"passage_id": 791, "relevance_grade": 2, "pages": [1, 2], "label_status": "candidate_unverified"},
+        {"passage_id": 792, "relevance_grade": 2, "pages": [2, 3], "label_status": "candidate_unverified"},
+        {"passage_id": 794, "relevance_grade": 2, "pages": [4, 5, 6], "label_status": "candidate_unverified"},
+        {"passage_id": 795, "relevance_grade": 2, "pages": [6, 7], "label_status": "candidate_unverified"},
+        {"passage_id": 796, "relevance_grade": 2, "pages": [7, 8], "label_status": "candidate_unverified"},
+        {"passage_id": 945, "relevance_grade": 1, "pages": [18, 19, 20], "label_status": "candidate_unverified"}
+      ],
+      "evidence_explanation": "Union of India v. Popular Construction Co. (passages 791, 792, 794-796) holds 'but not thereafter' in Section 34(3) expressly excludes Section 5 Limitation Act under Section 29(2); State of Maharashtra v. Hindustan Construction (passage 945) reiterates this."
+    },
+    {
+      "query_id": "E12",
+      "category": "Limitation & Maintainability",
+      "question": "Can a party be permitted to amend a Section 34 setting-aside application to introduce new grounds after the limitation period under Section 34(3) has expired?",
+      "answerability": "answerable",
+      "label_status": "candidate_unverified",
+      "expected_documents": [
+        {
+          "document_id": "6ae3132d-52e8-432b-875d-72824cb83280",
+          "original_filename": "2010_4_46_67_EN.pdf",
+          "relevance_grade": 2,
+          "expected_pages": [1, 2, 3, 4, 18, 19, 20],
+          "label_status": "candidate_unverified"
+        }
+      ],
+      "expected_passages": [
+        {"passage_id": 933, "relevance_grade": 2, "pages": [1, 2], "label_status": "candidate_unverified"},
+        {"passage_id": 934, "relevance_grade": 2, "pages": [2, 3, 4], "label_status": "candidate_unverified"},
+        {"passage_id": 945, "relevance_grade": 2, "pages": [18, 19, 20], "label_status": "candidate_unverified"}
+      ],
+      "evidence_explanation": "State of Maharashtra v. Hindustan Construction Co. (passages 933, 934, 945) addresses maintainability and court discretion to permit amendments to Section 34 petitions after expiry of Section 34(3) limitation."
+    },
+    {
+      "query_id": "E13",
+      "category": "Recovery of Money & Damages",
+      "question": "Under Sections 73 and 74 of the Indian Contract Act, when can agreed liquidated damages be recovered as a genuine pre-estimate of loss without leading evidence to prove actual loss?",
+      "answerability": "answerable",
+      "label_status": "candidate_unverified",
+      "expected_documents": [
+        {
+          "document_id": "dee1ed0c-ab60-4ab6-b78a-fbe50b7dfc9c",
+          "original_filename": "2003_3_691_741_EN.pdf",
+          "relevance_grade": 2,
+          "expected_pages": [1, 2, 7, 8, 33, 34, 35, 36, 37, 38, 46, 47, 48],
+          "label_status": "candidate_unverified"
+        }
+      ],
+      "expected_passages": [
+        {"passage_id": 390, "relevance_grade": 2, "pages": [1, 2], "label_status": "candidate_unverified"},
+        {"passage_id": 396, "relevance_grade": 2, "pages": [7, 8], "label_status": "candidate_unverified"},
+        {"passage_id": 419, "relevance_grade": 1, "pages": [33, 34, 35], "label_status": "candidate_unverified"},
+        {"passage_id": 421, "relevance_grade": 2, "pages": [36, 37], "label_status": "candidate_unverified"},
+        {"passage_id": 422, "relevance_grade": 2, "pages": [37, 38], "label_status": "candidate_unverified"},
+        {"passage_id": 431, "relevance_grade": 2, "pages": [46, 47, 48], "label_status": "candidate_unverified"}
+      ],
+      "evidence_explanation": "ONGC v. Saw Pipes (passages 390, 396, 419, 421, 422, 431) lays down principles governing Section 74 liquidated damages when delay loss is difficult to prove and the stipulated amount is a genuine pre-estimate."
+    },
+    {
+      "query_id": "E14",
+      "category": "Recovery of Money & Damages",
+      "question": "Can an arbitrator compute delay and overhead damages in construction contracts using accepted formulae such as Hudson, Emden, or Eichleay?",
+      "answerability": "answerable",
+      "label_status": "candidate_unverified",
+      "expected_documents": [
+        {
+          "document_id": "71436904-5e13-477d-bb87-9e0fad6a7807",
+          "original_filename": "S_2006_2_409_487_EN.pdf",
+          "relevance_grade": 2,
+          "expected_pages": [1, 2, 3],
+          "label_status": "candidate_unverified"
+        },
+        {
+          "document_id": "362aee1f-8dfe-4e4d-8f97-5a6353b9f334",
+          "original_filename": "2014_13_895_956_EN.pdf",
+          "relevance_grade": 1,
+          "expected_pages": [5, 6, 7],
+          "label_status": "candidate_unverified"
+        }
+      ],
+      "expected_passages": [
+        {"passage_id": 822, "relevance_grade": 2, "pages": [1, 2], "label_status": "candidate_unverified"},
+        {"passage_id": 823, "relevance_grade": 2, "pages": [2, 3], "label_status": "candidate_unverified"},
+        {"passage_id": 148, "relevance_grade": 1, "pages": [5, 6, 7], "label_status": "candidate_unverified"}
+      ],
+      "evidence_explanation": "McDermott International v. Burn Standard (passages 822, 823) holds an arbitrator may adopt Hudson, Emden, or Eichleay formulae for computing overhead/delay damages; Associate Builders (passage 148) discusses Hudson's formula as applied in an award."
+    },
+    {
+      "query_id": "E15",
+      "category": "Appeal & Procedural Issues",
+      "question": "How is appellate interference under Section 37 of the Arbitration Act and Section 13(1A) of the Commercial Courts Act circumscribed compared to Section 34?",
+      "answerability": "answerable",
+      "label_status": "candidate_unverified",
+      "expected_documents": [
+        {
+          "document_id": "8b115bf7-18a5-4756-8713-89a28366eefd",
+          "original_filename": "2019_3_1023_1035_EN.pdf",
+          "relevance_grade": 2,
+          "expected_pages": [1, 2, 9, 10, 11],
+          "label_status": "candidate_unverified"
+        },
+        {
+          "document_id": "82b51024-a92f-48eb-8882-74ce77931d8f",
+          "original_filename": "DLHC010177212020_1_2020-09-17.pdf",
+          "relevance_grade": 2,
+          "expected_pages": [35, 36, 37, 46, 47, 48],
+          "label_status": "candidate_unverified"
+        },
+        {
+          "document_id": "af662740-4107-42a9-9578-b89232a34012",
+          "original_filename": "DLHC010406952022_1_2022-12-20.pdf",
+          "relevance_grade": 1,
+          "expected_pages": [26, 27, 28],
+          "label_status": "candidate_unverified"
+        },
+        {
+          "document_id": "a57247bc-1139-4c0d-982b-100654ff3fb0",
+          "original_filename": "HCMA010988142024_1_2024-07-15.pdf",
+          "relevance_grade": 1,
+          "expected_pages": [1, 2, 3, 4],
+          "label_status": "candidate_unverified"
+        }
+      ],
+      "expected_passages": [
+        {"passage_id": 242, "relevance_grade": 2, "pages": [1, 2], "label_status": "candidate_unverified"},
+        {"passage_id": 249, "relevance_grade": 2, "pages": [9, 10], "label_status": "candidate_unverified"},
+        {"passage_id": 250, "relevance_grade": 2, "pages": [10, 11], "label_status": "candidate_unverified"},
+        {"passage_id": 598, "relevance_grade": 2, "pages": [35, 36, 37], "label_status": "candidate_unverified"},
+        {"passage_id": 605, "relevance_grade": 2, "pages": [46, 47, 48], "label_status": "candidate_unverified"},
+        {"passage_id": 719, "relevance_grade": 1, "pages": [26, 27, 28], "label_status": "candidate_unverified"},
+        {"passage_id": 82, "relevance_grade": 1, "pages": [1, 2, 3, 4], "label_status": "candidate_unverified"}
+      ],
+      "evidence_explanation": "MMTC v. Vedanta (242, 249, 250), Dinesh Gupta (598, 605), Supreme Panvel (719), and Madras OSA(CAD) 62/2024 (82) define Section 37 and Section 13(1A) Commercial Courts Act appellate boundaries."
+    },
+    {
+      "query_id": "E16",
+      "category": "Appeal & Procedural Issues",
+      "question": "When may an appellate or trial court take cognizance of subsequent events by bending procedural rules or permitting amendment of pleadings under Order VI Rule 17 CPC?",
+      "answerability": "answerable",
+      "label_status": "candidate_unverified",
+      "expected_documents": [
+        {
+          "document_id": "f5e599ed-184f-4709-bed8-3384c3355a69",
+          "original_filename": "2002_1_359_369_EN.pdf",
+          "relevance_grade": 2,
+          "expected_pages": [1, 2, 9, 10, 11],
+          "label_status": "candidate_unverified"
+        },
+        {
+          "document_id": "84656b85-6ade-4c7f-b58f-9ec9ec154a8a",
+          "original_filename": "1975_3_958_962_EN.pdf",
+          "relevance_grade": 2,
+          "expected_pages": [1],
+          "label_status": "candidate_unverified"
+        }
+      ],
+      "expected_passages": [
+        {"passage_id": 798, "relevance_grade": 2, "pages": [1, 2], "label_status": "candidate_unverified"},
+        {"passage_id": 806, "relevance_grade": 2, "pages": [9, 10], "label_status": "candidate_unverified"},
+        {"passage_id": 807, "relevance_grade": 2, "pages": [10, 11], "label_status": "candidate_unverified"},
+        {"passage_id": 773, "relevance_grade": 2, "pages": [1], "label_status": "candidate_unverified"}
+      ],
+      "evidence_explanation": "Om Prakash Gupta v. Ranbir B. Goyal (798, 806, 807) and Pasupuleti Venkateswarlu v. Motor & General Traders (773) govern Order VI Rule 17 pleading amendments and judicial notice of subsequent events in appeals."
+    },
+    {
+      "query_id": "E17",
+      "category": "Out-of-Corpus & Corpus Gaps",
+      "question": "Is pre-institution mediation under Section 12A of the Commercial Courts Act, 2015 mandatory before instituting a commercial suit that does not contemplate urgent interim relief?",
+      "answerability": "unanswerable",
+      "label_status": "candidate_unverified",
+      "expected_documents": [],
+      "expected_passages": [],
+      "evidence_explanation": "Corpus-gap control: Commercial Courts Act Section 13(1A) appears in the corpus, but zero judgments discuss Section 12A or pre-institution mediation across all 1,318 passages."
+    },
+    {
+      "query_id": "E18",
+      "category": "Out-of-Corpus & Corpus Gaps",
+      "question": "What did the Supreme Court hold in Kesavananda Bharati regarding the Basic Structure doctrine of the Constitution, and what GST rate applies to cryptocurrency?",
+      "answerability": "unanswerable",
+      "label_status": "curated_benchmark_v1",
+      "expected_documents": [],
+      "expected_passages": [],
+      "evidence_explanation": "Out-of-corpus negative control carried over from v1."
+    },
+    {
+      "query_id": "E19",
+      "category": "Out-of-Corpus & Corpus Gaps",
+      "question": "What are the statutory conditions for granting anticipatory bail under Section 482 of the Bharatiya Nagarik Suraksha Sanhita (BNSS)?",
+      "answerability": "unanswerable",
+      "label_status": "curated_benchmark_v1",
+      "expected_documents": [],
+      "expected_passages": [],
+      "evidence_explanation": "Out-of-corpus negative control carried over from v1."
+    },
+    {
+      "query_id": "E20",
+      "category": "Out-of-Corpus & Corpus Gaps",
+      "question": "What are the legal principles governing maintenance pendente lite under the Hindu Marriage Act, 1955?",
+      "answerability": "unanswerable",
+      "label_status": "curated_benchmark_v1",
+      "expected_documents": [],
+      "expected_passages": [],
+      "evidence_explanation": "Out-of-corpus negative control carried over from v1."
+    }
+  ]
+}

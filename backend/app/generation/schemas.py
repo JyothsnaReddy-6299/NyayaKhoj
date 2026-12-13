@@ -26,6 +26,10 @@ class EvidencePassage(BaseModel):
     commercial_status: str
     physical_page_numbers: list[int]
     passage_text: str
+    evidence_role: str | None = None
+    evidence_function: str | None = None
+    statement_type: str | None = None
+    role_justification: str | None = None
 
 
 class LLMCitationCandidate(BaseModel):
@@ -114,3 +118,5 @@ class GroundedQAResult(BaseModel):
     passages_supplied: int
     latency_ms: int
     filters: SearchFilters | None = None
+    issue_profile: dict[str, object] | None = None
+    evidence_summary: dict[str, int] | None = None

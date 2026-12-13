@@ -1,7 +1,7 @@
 """Search endpoint supporting BM25, Gemini semantic search, and RRF hybrid retrieval."""
 
 import uuid
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field, field_validator
@@ -35,6 +35,9 @@ class SearchRequest(BaseModel):
     mode: RetrievalMode = Field(default="hybrid")
     top_k: int = Field(default=5, ge=1, le=50)
     filters: SearchFilters | None = Field(default=None)
+    issue_aware: bool = Field(default=False)
+    max_passages_per_doc: int = Field(default=2, ge=1, le=10)
+    diversity_mode: Literal["adaptive", "fixed_cap"] = Field(default="adaptive")
 
     @field_validator("query")
     @classmethod
@@ -64,6 +67,8 @@ class SearchResultItemResponse(BaseModel):
     semantic_rank: int | None = None
     semantic_similarity: float | None = None
     rrf_score: float | None = None
+    baseline_rank: int | None = None
+    evidence_classification: dict[str, Any] | None = None
 
 
 class SearchResponse(BaseModel):
@@ -77,6 +82,8 @@ class SearchResponse(BaseModel):
     index_metadata: dict[str, Any]
     results: list[SearchResultItemResponse]
     filters: SearchFilters | None = None
+    issue_profile: dict[str, Any] | None = None
+    statutory_context_results: list[SearchResultItemResponse] | None = None
 
 
 class StringFacetItem(BaseModel):
@@ -133,6 +140,30 @@ def get_search_filter_facets(
     return SearchFilterFacetsResponse(**facets)  # type: ignore[arg-type]
 
 
+def _to_search_item_response(item: Any) -> SearchResultItemResponse:
+    ev_cls = getattr(item, "evidence_classification", None)
+    return SearchResultItemResponse(
+        passage_id=item.passage_id,
+        passage_text=item.passage_text,
+        document_id=item.document_id,
+        original_filename=item.original_filename,
+        local_filename=item.local_filename,
+        court=item.court,
+        year=item.year,
+        bench=item.bench,
+        document_type=item.document_type,
+        commercial_status=item.commercial_status,
+        physical_page_numbers=item.physical_page_numbers,
+        bm25_rank=item.bm25_rank,
+        bm25_score=item.bm25_score,
+        semantic_rank=item.semantic_rank,
+        semantic_similarity=item.semantic_similarity,
+        rrf_score=item.rrf_score,
+        baseline_rank=getattr(item, "baseline_rank", None),
+        evidence_classification=ev_cls.to_dict() if ev_cls is not None else None,
+    )
+
+
 @router.post("/search", response_model=SearchResponse, summary="Search legal passages")
 def search_passages(
     payload: SearchRequest,
@@ -140,12 +171,18 @@ def search_passages(
 ) -> SearchResponse:
     """Execute BM25, semantic, or hybrid RRF search across ingested passages."""
     try:
-        result = retriever.search(
-            query=payload.query,
-            mode=payload.mode,
-            top_k=payload.top_k,
-            filters=payload.filters,
-        )
+        search_kwargs: dict[str, Any] = {
+            "query": payload.query,
+            "mode": payload.mode,
+            "top_k": payload.top_k,
+            "filters": payload.filters,
+        }
+        if payload.issue_aware:
+            search_kwargs["issue_aware"] = True
+            search_kwargs["max_passages_per_doc"] = payload.max_passages_per_doc
+            if payload.diversity_mode != "adaptive":
+                search_kwargs["diversity_mode"] = payload.diversity_mode
+        result = retriever.search(**search_kwargs)
     except DatabaseNotConfiguredError as exc:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -182,6 +219,9 @@ def search_passages(
             detail=str(exc),
         ) from exc
 
+    issue_profile_obj = getattr(result, "issue_profile", None)
+    stat_ctx = getattr(result, "statutory_context_results", None) or []
+
     return SearchResponse(
         query=result.query,
         mode=result.mode,
@@ -189,26 +229,12 @@ def search_passages(
         total_results=len(result.results),
         timing_ms=result.timing_ms,
         index_metadata=result.index_metadata,
-        results=[
-            SearchResultItemResponse(
-                passage_id=item.passage_id,
-                passage_text=item.passage_text,
-                document_id=item.document_id,
-                original_filename=item.original_filename,
-                local_filename=item.local_filename,
-                court=item.court,
-                year=item.year,
-                bench=item.bench,
-                document_type=item.document_type,
-                commercial_status=item.commercial_status,
-                physical_page_numbers=item.physical_page_numbers,
-                bm25_rank=item.bm25_rank,
-                bm25_score=item.bm25_score,
-                semantic_rank=item.semantic_rank,
-                semantic_similarity=item.semantic_similarity,
-                rrf_score=item.rrf_score,
-            )
-            for item in result.results
-        ],
+        results=[_to_search_item_response(item) for item in result.results],
         filters=result.filters,
+        issue_profile=issue_profile_obj.to_dict() if issue_profile_obj is not None else None,
+        statutory_context_results=(
+            [_to_search_item_response(item) for item in stat_ctx]
+            if payload.issue_aware
+            else None
+        ),
     )

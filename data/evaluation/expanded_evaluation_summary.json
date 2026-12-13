@@ -1,0 +1,597 @@
+{
+  "dataset": "nyayakhoj_eval_v2_expanded",
+  "corpus_scope": {
+    "documents": 73,
+    "pages": 1742,
+    "passages": 1318,
+    "courts": [
+      "Supreme Court of India",
+      "High Court of Delhi",
+      "Madras High Court",
+      "Calcutta High Court"
+    ],
+    "year_range": [
+      1959,
+      2025
+    ]
+  },
+  "annotation_provenance": {
+    "default_verification_status": "candidate_unverified",
+    "human_verified_queries": 0,
+    "candidate_or_unverified_queries": 20,
+    "human_verified_document_labels": 0,
+    "candidate_or_unverified_document_labels": 32,
+    "human_verified_passage_labels": 0,
+    "candidate_or_unverified_passage_labels": 88
+  },
+  "total_queries": 20,
+  "answerability_breakdown": {
+    "answerable": 14,
+    "partially_answerable": 2,
+    "unanswerable": 4
+  },
+  "retrieval_top_k": 10,
+  "retrieval_metrics": {
+    "bm25": {
+      "evaluated_answerable_queries": 16,
+      "mean_latency_ms": 111.75722222222221,
+      "passage_level": {
+        "precision_at_5": 0.425,
+        "precision_at_10": 0.26875,
+        "recall_at_5": 0.4306795634920635,
+        "recall_at_10": 0.5212053571428571,
+        "mrr": 0.6354166666666666,
+        "ndcg_at_10": 0.4834136123298251
+      },
+      "document_level": {
+        "precision_at_5": 0.3125,
+        "precision_at_10": 0.15625,
+        "recall_at_5": 0.84375,
+        "recall_at_10": 0.84375,
+        "mrr": 0.9270833333333334,
+        "ndcg_at_10": 0.8125950261915338
+      },
+      "errors": 0,
+      "by_category": {
+        "Contractual Disputes & Breach of Contract": {
+          "evaluated_answerable_queries": 2,
+          "mean_latency_ms": 530.81,
+          "passage_level": {
+            "precision_at_5": 0.30000000000000004,
+            "precision_at_10": 0.2,
+            "recall_at_5": 0.25,
+            "recall_at_10": 0.3333333333333333,
+            "mrr": 0.3333333333333333,
+            "ndcg_at_10": 0.19852738945500442
+          },
+          "document_level": {
+            "precision_at_5": 0.30000000000000004,
+            "precision_at_10": 0.15000000000000002,
+            "recall_at_5": 0.75,
+            "recall_at_10": 0.75,
+            "mrr": 0.75,
+            "ndcg_at_10": 0.6000149321005892
+          }
+        },
+        "Arbitration & Arbitration Agreements": {
+          "evaluated_answerable_queries": 2,
+          "mean_latency_ms": 55.525,
+          "passage_level": {
+            "precision_at_5": 0.1,
+            "precision_at_10": 0.15,
+            "recall_at_5": 0.05555555555555555,
+            "recall_at_10": 0.16666666666666666,
+            "mrr": 0.16666666666666666,
+            "ndcg_at_10": 0.1157029578748993
+          },
+          "document_level": {
+            "precision_at_5": 0.4,
+            "precision_at_10": 0.2,
+            "recall_at_5": 0.625,
+            "recall_at_10": 0.625,
+            "mrr": 1.0,
+            "ndcg_at_10": 0.7017385612211138
+          }
+        },
+        "Commercial Court Jurisdiction": {
+          "evaluated_answerable_queries": 2,
+          "mean_latency_ms": 54.825,
+          "passage_level": {
+            "precision_at_5": 0.6,
+            "precision_at_10": 0.4,
+            "recall_at_5": 0.6875,
+            "recall_at_10": 0.8125,
+            "mrr": 1.0,
+            "ndcg_at_10": 0.8168620296294518
+          },
+          "document_level": {
+            "precision_at_5": 0.30000000000000004,
+            "precision_at_10": 0.15000000000000002,
+            "recall_at_5": 1.0,
+            "recall_at_10": 1.0,
+            "mrr": 1.0,
+            "ndcg_at_10": 1.0
+          }
+        },
+        "Interim Relief & Injunctions": {
+          "evaluated_answerable_queries": 2,
+          "mean_latency_ms": 83.235,
+          "passage_level": {
+            "precision_at_5": 0.3,
+            "precision_at_10": 0.2,
+            "recall_at_5": 0.21428571428571427,
+            "recall_at_10": 0.2857142857142857,
+            "mrr": 0.25,
+            "ndcg_at_10": 0.28840008816414203
+          },
+          "document_level": {
+            "precision_at_5": 0.30000000000000004,
+            "precision_at_10": 0.15000000000000002,
+            "recall_at_5": 0.75,
+            "recall_at_10": 0.75,
+            "mrr": 0.6666666666666666,
+            "ndcg_at_10": 0.6532867981913646
+          }
+        },
+        "Specific Performance": {
+          "evaluated_answerable_queries": 2,
+          "mean_latency_ms": 59.45,
+          "passage_level": {
+            "precision_at_5": 0.9,
+            "precision_at_10": 0.45,
+            "recall_at_5": 0.9166666666666667,
+            "recall_at_10": 0.9166666666666667,
+            "mrr": 1.0,
+            "ndcg_at_10": 0.9386022702826198
+          },
+          "document_level": {
+            "precision_at_5": 0.30000000000000004,
+            "precision_at_10": 0.15000000000000002,
+            "recall_at_5": 1.0,
+            "recall_at_10": 1.0,
+            "mrr": 1.0,
+            "ndcg_at_10": 1.0
+          }
+        },
+        "Limitation & Maintainability": {
+          "evaluated_answerable_queries": 2,
+          "mean_latency_ms": 57.595,
+          "passage_level": {
+            "precision_at_5": 0.6,
+            "precision_at_10": 0.4,
+            "recall_at_5": 0.75,
+            "recall_at_10": 0.9166666666666667,
+            "mrr": 1.0,
+            "ndcg_at_10": 0.8973579127460148
+          },
+          "document_level": {
+            "precision_at_5": 0.30000000000000004,
+            "precision_at_10": 0.15000000000000002,
+            "recall_at_5": 1.0,
+            "recall_at_10": 1.0,
+            "mrr": 1.0,
+            "ndcg_at_10": 1.0
+          }
+        },
+        "Recovery of Money & Damages": {
+          "evaluated_answerable_queries": 2,
+          "mean_latency_ms": 58.18,
+          "passage_level": {
+            "precision_at_5": 0.3,
+            "precision_at_10": 0.2,
+            "recall_at_5": 0.25,
+            "recall_at_10": 0.41666666666666663,
+            "mrr": 0.3333333333333333,
+            "ndcg_at_10": 0.26663237645013727
+          },
+          "document_level": {
+            "precision_at_5": 0.30000000000000004,
+            "precision_at_10": 0.15000000000000002,
+            "recall_at_5": 1.0,
+            "recall_at_10": 1.0,
+            "mrr": 1.0,
+            "ndcg_at_10": 1.0
+          }
+        },
+        "Appeal & Procedural Issues": {
+          "evaluated_answerable_queries": 2,
+          "mean_latency_ms": 56.635000000000005,
+          "passage_level": {
+            "precision_at_5": 0.30000000000000004,
+            "precision_at_10": 0.15000000000000002,
+            "recall_at_5": 0.3214285714285714,
+            "recall_at_10": 0.3214285714285714,
+            "mrr": 1.0,
+            "ndcg_at_10": 0.34522387403633137
+          },
+          "document_level": {
+            "precision_at_5": 0.30000000000000004,
+            "precision_at_10": 0.15000000000000002,
+            "recall_at_5": 0.625,
+            "recall_at_10": 0.625,
+            "mrr": 1.0,
+            "ndcg_at_10": 0.5457199180192029
+          }
+        }
+      }
+    },
+    "semantic": {
+      "evaluated_answerable_queries": 16,
+      "mean_latency_ms": 1363.839722222222,
+      "passage_level": {
+        "precision_at_5": 0.375,
+        "precision_at_10": 0.2875,
+        "recall_at_5": 0.3733878968253968,
+        "recall_at_10": 0.5524553571428571,
+        "mrr": 0.5822916666666667,
+        "ndcg_at_10": 0.47527319420862224
+      },
+      "document_level": {
+        "precision_at_5": 0.3375,
+        "precision_at_10": 0.16875,
+        "recall_at_5": 0.890625,
+        "recall_at_10": 0.890625,
+        "mrr": 0.8958333333333334,
+        "ndcg_at_10": 0.8361945750289833
+      },
+      "errors": 0,
+      "by_category": {
+        "Contractual Disputes & Breach of Contract": {
+          "evaluated_answerable_queries": 2,
+          "mean_latency_ms": 1124.6,
+          "passage_level": {
+            "precision_at_5": 0.30000000000000004,
+            "precision_at_10": 0.30000000000000004,
+            "recall_at_5": 0.25,
+            "recall_at_10": 0.5,
+            "mrr": 0.6666666666666666,
+            "ndcg_at_10": 0.3541732936015155
+          },
+          "document_level": {
+            "precision_at_5": 0.4,
+            "precision_at_10": 0.2,
+            "recall_at_5": 1.0,
+            "recall_at_10": 1.0,
+            "mrr": 1.0,
+            "ndcg_at_10": 0.8983537904952533
+          }
+        },
+        "Arbitration & Arbitration Agreements": {
+          "evaluated_answerable_queries": 2,
+          "mean_latency_ms": 1097.87,
+          "passage_level": {
+            "precision_at_5": 0.1,
+            "precision_at_10": 0.15,
+            "recall_at_5": 0.05555555555555555,
+            "recall_at_10": 0.16666666666666666,
+            "mrr": 0.1,
+            "ndcg_at_10": 0.13472766685171633
+          },
+          "document_level": {
+            "precision_at_5": 0.30000000000000004,
+            "precision_at_10": 0.15000000000000002,
+            "recall_at_5": 0.5,
+            "recall_at_10": 0.5,
+            "mrr": 1.0,
+            "ndcg_at_10": 0.6651002887303732
+          }
+        },
+        "Commercial Court Jurisdiction": {
+          "evaluated_answerable_queries": 2,
+          "mean_latency_ms": 1108.655,
+          "passage_level": {
+            "precision_at_5": 0.5,
+            "precision_at_10": 0.4,
+            "recall_at_5": 0.5208333333333333,
+            "recall_at_10": 0.8125,
+            "mrr": 0.6666666666666666,
+            "ndcg_at_10": 0.6972414239878912
+          },
+          "document_level": {
+            "precision_at_5": 0.30000000000000004,
+            "precision_at_10": 0.15000000000000002,
+            "recall_at_5": 1.0,
+            "recall_at_10": 1.0,
+            "mrr": 1.0,
+            "ndcg_at_10": 1.0
+          }
+        },
+        "Interim Relief & Injunctions": {
+          "evaluated_answerable_queries": 2,
+          "mean_latency_ms": 1931.8799999999999,
+          "passage_level": {
+            "precision_at_5": 0.3,
+            "precision_at_10": 0.15,
+            "recall_at_5": 0.21428571428571427,
+            "recall_at_10": 0.21428571428571427,
+            "mrr": 0.5,
+            "ndcg_at_10": 0.335230431091685
+          },
+          "document_level": {
+            "precision_at_5": 0.30000000000000004,
+            "precision_at_10": 0.15000000000000002,
+            "recall_at_5": 0.75,
+            "recall_at_10": 0.75,
+            "mrr": 0.6666666666666666,
+            "ndcg_at_10": 0.6532867981913646
+          }
+        },
+        "Specific Performance": {
+          "evaluated_answerable_queries": 2,
+          "mean_latency_ms": 2206.01,
+          "passage_level": {
+            "precision_at_5": 0.6,
+            "precision_at_10": 0.35,
+            "recall_at_5": 0.625,
+            "recall_at_10": 0.7083333333333333,
+            "mrr": 1.0,
+            "ndcg_at_10": 0.763310601480987
+          },
+          "document_level": {
+            "precision_at_5": 0.30000000000000004,
+            "precision_at_10": 0.15000000000000002,
+            "recall_at_5": 1.0,
+            "recall_at_10": 1.0,
+            "mrr": 1.0,
+            "ndcg_at_10": 1.0
+          }
+        },
+        "Limitation & Maintainability": {
+          "evaluated_answerable_queries": 2,
+          "mean_latency_ms": 1048.965,
+          "passage_level": {
+            "precision_at_5": 0.7,
+            "precision_at_10": 0.4,
+            "recall_at_5": 0.75,
+            "recall_at_10": 0.8333333333333333,
+            "mrr": 0.75,
+            "ndcg_at_10": 0.7269899583472457
+          },
+          "document_level": {
+            "precision_at_5": 0.30000000000000004,
+            "precision_at_10": 0.15000000000000002,
+            "recall_at_5": 1.0,
+            "recall_at_10": 1.0,
+            "mrr": 1.0,
+            "ndcg_at_10": 1.0
+          }
+        },
+        "Recovery of Money & Damages": {
+          "evaluated_answerable_queries": 2,
+          "mean_latency_ms": 1182.78,
+          "passage_level": {
+            "precision_at_5": 0.2,
+            "precision_at_10": 0.30000000000000004,
+            "recall_at_5": 0.25,
+            "recall_at_10": 0.6666666666666666,
+            "mrr": 0.225,
+            "ndcg_at_10": 0.3345655756866432
+          },
+          "document_level": {
+            "precision_at_5": 0.30000000000000004,
+            "precision_at_10": 0.15000000000000002,
+            "recall_at_5": 1.0,
+            "recall_at_10": 1.0,
+            "mrr": 0.75,
+            "ndcg_at_10": 0.7138186672809821
+          }
+        },
+        "Appeal & Procedural Issues": {
+          "evaluated_answerable_queries": 2,
+          "mean_latency_ms": 1521.1399999999999,
+          "passage_level": {
+            "precision_at_5": 0.30000000000000004,
+            "precision_at_10": 0.25,
+            "recall_at_5": 0.3214285714285714,
+            "recall_at_10": 0.5178571428571428,
+            "mrr": 0.75,
+            "ndcg_at_10": 0.45594660262129416
+          },
+          "document_level": {
+            "precision_at_5": 0.5,
+            "precision_at_10": 0.25,
+            "recall_at_5": 0.875,
+            "recall_at_10": 0.875,
+            "mrr": 0.75,
+            "ndcg_at_10": 0.758997055533893
+          }
+        }
+      }
+    },
+    "hybrid": {
+      "evaluated_answerable_queries": 16,
+      "mean_latency_ms": 1403.0791666666667,
+      "passage_level": {
+        "precision_at_5": 0.3875,
+        "precision_at_10": 0.29375,
+        "recall_at_5": 0.3968253968253968,
+        "recall_at_10": 0.5695684523809523,
+        "mrr": 0.7020833333333333,
+        "ndcg_at_10": 0.5185242152787721
+      },
+      "document_level": {
+        "precision_at_5": 0.30000000000000004,
+        "precision_at_10": 0.15625,
+        "recall_at_5": 0.828125,
+        "recall_at_10": 0.84375,
+        "mrr": 0.9270833333333334,
+        "ndcg_at_10": 0.8057490409433964
+      },
+      "errors": 0,
+      "by_category": {
+        "Contractual Disputes & Breach of Contract": {
+          "evaluated_answerable_queries": 2,
+          "mean_latency_ms": 1289.65,
+          "passage_level": {
+            "precision_at_5": 0.30000000000000004,
+            "precision_at_10": 0.25,
+            "recall_at_5": 0.25,
+            "recall_at_10": 0.41666666666666663,
+            "mrr": 0.6666666666666666,
+            "ndcg_at_10": 0.2896843811505276
+          },
+          "document_level": {
+            "precision_at_5": 0.30000000000000004,
+            "precision_at_10": 0.15000000000000002,
+            "recall_at_5": 0.75,
+            "recall_at_10": 0.75,
+            "mrr": 1.0,
+            "ndcg_at_10": 0.7049273868779825
+          }
+        },
+        "Arbitration & Arbitration Agreements": {
+          "evaluated_answerable_queries": 2,
+          "mean_latency_ms": 1050.105,
+          "passage_level": {
+            "precision_at_5": 0.1,
+            "precision_at_10": 0.15,
+            "recall_at_5": 0.05555555555555555,
+            "recall_at_10": 0.16666666666666666,
+            "mrr": 0.1,
+            "ndcg_at_10": 0.130525331081472
+          },
+          "document_level": {
+            "precision_at_5": 0.30000000000000004,
+            "precision_at_10": 0.15000000000000002,
+            "recall_at_5": 0.5,
+            "recall_at_10": 0.5,
+            "mrr": 0.75,
+            "ndcg_at_10": 0.5519530959649148
+          }
+        },
+        "Commercial Court Jurisdiction": {
+          "evaluated_answerable_queries": 2,
+          "mean_latency_ms": 1414.435,
+          "passage_level": {
+            "precision_at_5": 0.5,
+            "precision_at_10": 0.4,
+            "recall_at_5": 0.625,
+            "recall_at_10": 0.8125,
+            "mrr": 1.0,
+            "ndcg_at_10": 0.7902270326688108
+          },
+          "document_level": {
+            "precision_at_5": 0.30000000000000004,
+            "precision_at_10": 0.15000000000000002,
+            "recall_at_5": 1.0,
+            "recall_at_10": 1.0,
+            "mrr": 1.0,
+            "ndcg_at_10": 1.0
+          }
+        },
+        "Interim Relief & Injunctions": {
+          "evaluated_answerable_queries": 2,
+          "mean_latency_ms": 1184.5149999999999,
+          "passage_level": {
+            "precision_at_5": 0.3,
+            "precision_at_10": 0.15,
+            "recall_at_5": 0.21428571428571427,
+            "recall_at_10": 0.21428571428571427,
+            "mrr": 0.5,
+            "ndcg_at_10": 0.3243247091724774
+          },
+          "document_level": {
+            "precision_at_5": 0.30000000000000004,
+            "precision_at_10": 0.15000000000000002,
+            "recall_at_5": 0.75,
+            "recall_at_10": 0.75,
+            "mrr": 0.6666666666666666,
+            "ndcg_at_10": 0.6532867981913646
+          }
+        },
+        "Specific Performance": {
+          "evaluated_answerable_queries": 2,
+          "mean_latency_ms": 1219.53,
+          "passage_level": {
+            "precision_at_5": 0.7,
+            "precision_at_10": 0.5,
+            "recall_at_5": 0.7083333333333333,
+            "recall_at_10": 1.0,
+            "mrr": 1.0,
+            "ndcg_at_10": 0.942741400345605
+          },
+          "document_level": {
+            "precision_at_5": 0.30000000000000004,
+            "precision_at_10": 0.15000000000000002,
+            "recall_at_5": 1.0,
+            "recall_at_10": 1.0,
+            "mrr": 1.0,
+            "ndcg_at_10": 1.0
+          }
+        },
+        "Limitation & Maintainability": {
+          "evaluated_answerable_queries": 2,
+          "mean_latency_ms": 1593.5549999999998,
+          "passage_level": {
+            "precision_at_5": 0.6000000000000001,
+            "precision_at_10": 0.44999999999999996,
+            "recall_at_5": 0.6666666666666666,
+            "recall_at_10": 1.0,
+            "mrr": 1.0,
+            "ndcg_at_10": 0.9038677717126672
+          },
+          "document_level": {
+            "precision_at_5": 0.30000000000000004,
+            "precision_at_10": 0.15000000000000002,
+            "recall_at_5": 1.0,
+            "recall_at_10": 1.0,
+            "mrr": 1.0,
+            "ndcg_at_10": 1.0
+          }
+        },
+        "Recovery of Money & Damages": {
+          "evaluated_answerable_queries": 2,
+          "mean_latency_ms": 1250.865,
+          "passage_level": {
+            "precision_at_5": 0.30000000000000004,
+            "precision_at_10": 0.25,
+            "recall_at_5": 0.3333333333333333,
+            "recall_at_10": 0.5,
+            "mrr": 0.35,
+            "ndcg_at_10": 0.33962046951547853
+          },
+          "document_level": {
+            "precision_at_5": 0.30000000000000004,
+            "precision_at_10": 0.15000000000000002,
+            "recall_at_5": 1.0,
+            "recall_at_10": 1.0,
+            "mrr": 1.0,
+            "ndcg_at_10": 0.8983537904952533
+          }
+        },
+        "Appeal & Procedural Issues": {
+          "evaluated_answerable_queries": 2,
+          "mean_latency_ms": 1867.455,
+          "passage_level": {
+            "precision_at_5": 0.30000000000000004,
+            "precision_at_10": 0.2,
+            "recall_at_5": 0.3214285714285714,
+            "recall_at_10": 0.4464285714285714,
+            "mrr": 1.0,
+            "ndcg_at_10": 0.42720262658313857
+          },
+          "document_level": {
+            "precision_at_5": 0.30000000000000004,
+            "precision_at_10": 0.2,
+            "recall_at_5": 0.625,
+            "recall_at_10": 0.75,
+            "mrr": 1.0,
+            "ndcg_at_10": 0.6374712560176559
+          }
+        }
+      }
+    }
+  },
+  "qa_cases_recorded": 0,
+  "filter_evaluation": {
+    "total_filter_cases": 13,
+    "passed_filter_cases": 13,
+    "failed_filter_cases": 0,
+    "dispute_category_filter_audit": {
+      "supported_in_search_filters": false,
+      "populated_documents": 69,
+      "total_documents": 73,
+      "note": "SearchFilters (app/retrieval/schemas.py) and resolve_filtered_passage_ids() (app/db/repositories/passage_repository.py) currently filter by courts, years, benches, document_types, commercial_statuses, and filename_contains, but do not yet support document_metadata.dispute_category."
+    }
+  }
+}

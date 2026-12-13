@@ -1,6 +1,8 @@
 """Grounded legal question-answering endpoint (POST /api/v1/qa)."""
 
+import inspect
 import uuid
+from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field, field_validator
@@ -39,6 +41,7 @@ class QARequest(BaseModel):
     )
     session_id: uuid.UUID | None = Field(default=None)
     filters: SearchFilters | None = Field(default=None)
+    issue_aware: bool = Field(default=True)
 
     @field_validator("question")
     @classmethod
@@ -69,6 +72,8 @@ class QAResponse(BaseModel):
     session_id: uuid.UUID
     turn_id: uuid.UUID
     filters: SearchFilters | None = None
+    issue_profile: dict[str, object] | None = None
+    evidence_summary: dict[str, int] | None = None
 
 
 @router.post("/qa", response_model=QAResponse, summary="Ask a grounded legal research question")
@@ -78,14 +83,23 @@ def ask_legal_question(
 ) -> QAResponse:
     """Retrieve relevant passages and generate an evidence-grounded, citation-verified answer."""
     try:
-        result = qa_service.answer_question(
-            question=payload.question,
-            retrieval_mode=payload.retrieval_mode,
-            top_k=payload.top_k,
-            allow_bm25_fallback=payload.allow_bm25_fallback,
-            session_id=payload.session_id,
-            filters=payload.filters,
-        )
+        qa_kwargs: dict[str, Any] = {
+            "question": payload.question,
+            "retrieval_mode": payload.retrieval_mode,
+            "top_k": payload.top_k,
+            "allow_bm25_fallback": payload.allow_bm25_fallback,
+            "session_id": payload.session_id,
+            "filters": payload.filters,
+        }
+        try:
+            sig = inspect.signature(qa_service.answer_question)
+            if "issue_aware" in sig.parameters or any(
+                p.kind == inspect.Parameter.VAR_KEYWORD for p in sig.parameters.values()
+            ):
+                qa_kwargs["issue_aware"] = payload.issue_aware
+        except (TypeError, ValueError):
+            pass
+        result = qa_service.answer_question(**qa_kwargs)
     except DatabaseNotConfiguredError as exc:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -135,4 +149,6 @@ def ask_legal_question(
         session_id=result.session_id,
         turn_id=result.turn_id,
         filters=result.filters,
+        issue_profile=result.issue_profile,
+        evidence_summary=result.evidence_summary,
     )
