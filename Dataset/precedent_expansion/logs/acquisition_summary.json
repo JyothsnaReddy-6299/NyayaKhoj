@@ -1,0 +1,18 @@
+{
+  "timestamp_utc": "2026-12-13T03:14:42.140165+00:00",
+  "sc_metadata_files": 33,
+  "hc_metadata_partitions": 15,
+  "unique_references_searched": 77,
+  "total_occurrences": 91,
+  "match_status_counts": {
+    "strong": 54,
+    "unmatched": 19,
+    "ambiguous": 1,
+    "exact": 3
+  },
+  "selected_unique_pdfs": 43,
+  "downloaded_new": 1,
+  "skipped_existing_valid": 42,
+  "validation_failures": [],
+  "total_downloaded_bytes": 32185626
+}

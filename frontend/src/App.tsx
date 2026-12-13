@@ -8,18 +8,23 @@ import {
 } from './api/client';
 import { AnswerPanel } from './components/AnswerPanel';
 import { CitationPanel } from './components/CitationPanel';
+import { CompareWorkspace } from './components/CompareWorkspace';
 import { Header, type WorkspaceView } from './components/Header';
+import { CompareColumnsIcon, NetworkGraphIcon, SearchIcon } from './components/Icons';
 import { PassagesPanel } from './components/PassagesPanel';
 import { PdfViewerModal } from './components/PdfViewerModal';
+import { PrecedentNetworkPage } from './components/PrecedentNetworkPage';
 import {
   RecentResearchPanel,
   type RecentResearchEntry,
 } from './components/RecentResearchPanel';
 import { ResearchWorkspace } from './components/ResearchWorkspace';
-import { filtersEqual, normalizeFiltersPayload } from './components/SearchFiltersBar';
-import { SystemStatusBar } from './components/SystemStatusBar';
+import {
+  SearchFiltersBar,
+  filtersEqual,
+  normalizeFiltersPayload,
+} from './components/SearchFiltersBar';
 import type {
-  HealthResponse,
   PdfViewerTarget,
   QAResponse,
   RetrievalMode,
@@ -52,10 +57,12 @@ function loadRecentEntries(): RecentResearchEntry[] {
   }
 }
 
+type AppSection = 'research' | 'compare' | 'network';
+
 export function App() {
-  const [health, setHealth] = useState<HealthResponse | null>(null);
-  const [healthError, setHealthError] = useState<string | null>(null);
   const [isCheckingHealth, setIsCheckingHealth] = useState<boolean>(true);
+  const [appSection, setAppSection] = useState<AppSection>('research');
+  const [compareRefreshSignal, setCompareRefreshSignal] = useState<number>(0);
 
   const [activeView, setActiveView] = useState<WorkspaceView>('split');
   const [query, setQuery] = useState<string>('');
@@ -75,6 +82,7 @@ export function App() {
   const [qaError, setQaError] = useState<string | null>(null);
   const [selectedPassageId, setSelectedPassageId] = useState<number | null>(null);
   const [pdfViewerTarget, setPdfViewerTarget] = useState<PdfViewerTarget | null>(null);
+  const [showHistory, setShowHistory] = useState<boolean>(false);
   const [recentEntries, setRecentEntries] = useState<RecentResearchEntry[]>(() =>
     loadRecentEntries(),
   );
@@ -103,13 +111,10 @@ export function App() {
 
   const loadHealth = useCallback(async () => {
     setIsCheckingHealth(true);
-    setHealthError(null);
     try {
-      const data = await fetchHealth();
-      setHealth(data);
-    } catch (err) {
-      setHealth(null);
-      setHealthError(formatError(err));
+      await fetchHealth();
+    } catch {
+      // Handled gracefully by individual search/QA requests
     } finally {
       setIsCheckingHealth(false);
     }
@@ -149,7 +154,7 @@ export function App() {
       setQaResult(null);
       setQaError(null);
     }
-    if (activeView === 'history' || activeView === 'answer') {
+    if (activeView === 'answer') {
       setActiveView('split');
     }
 
@@ -192,9 +197,7 @@ export function App() {
     setQaError(null);
     setQaResult(null);
     setSelectedPassageId(null);
-    if (activeView === 'history') {
-      setActiveView('split');
-    }
+    setShowHistory(false);
 
     const searchPromise = searchPassages({
       query: trimmed,
@@ -268,6 +271,7 @@ export function App() {
     setSearchResult(entry.searchResult);
     setQaResult(entry.qaResult);
     setSelectedPassageId(null);
+    setShowHistory(false);
     setActiveView('split');
   };
 
@@ -288,98 +292,210 @@ export function App() {
   const showAnswerColumn = activeView === 'split' || activeView === 'answer';
   const showPassagesColumn = activeView === 'split' || activeView === 'passages';
 
+  const citationCount = qaResult?.citations.length ?? 0;
+  const passageCount = searchResult?.total_results ?? 0;
+
+  const viewTabs: Array<{ id: WorkspaceView; label: string; count?: number }> = [
+    { id: 'split', label: 'Split Workspace' },
+    { id: 'answer', label: 'Answer & Citations', count: citationCount > 0 ? citationCount : undefined },
+    { id: 'passages', label: 'Passages', count: passageCount > 0 ? passageCount : undefined },
+  ];
+
   return (
     <div className="min-h-screen bg-canvas text-ink-primary">
       <Header
-        health={health}
-        healthError={healthError}
-        isCheckingHealth={isCheckingHealth}
-        activeView={activeView}
-        citationCount={qaResult?.citations.length ?? 0}
-        passageCount={searchResult?.total_results ?? 0}
-        historyCount={recentEntries.length}
-        onViewChange={setActiveView}
-        onRefreshHealth={() => void loadHealth()}
+        isCheckingHealth={isCheckingHealth || facetsLoading}
+        onRefresh={() => {
+          void loadHealth();
+          void loadFacets();
+          setCompareRefreshSignal((n) => n + 1);
+        }}
       />
 
-      <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
-        <SystemStatusBar health={health} searchResult={searchResult} qaResult={qaResult} />
+      <main className="mx-auto max-w-7xl space-y-5 px-4 py-5 sm:px-6 lg:px-8">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <nav
+            aria-label="Primary application modes"
+            className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-borderline bg-white p-1 shadow-card"
+          >
+            <button
+              type="button"
+              onClick={() => setAppSection('research')}
+              aria-current={appSection === 'research' ? 'page' : undefined}
+              className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${
+                appSection === 'research'
+                  ? 'bg-brand text-white shadow-sm'
+                  : 'text-ink-secondary hover:bg-subtle hover:text-ink-primary'
+              }`}
+            >
+              <SearchIcon className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Legal Research</span>
+            </button>
 
-        <ResearchWorkspace
-          query={query}
-          mode={mode}
-          topK={topK}
-          allowBm25Fallback={allowBm25Fallback}
-          filters={filters}
-          facets={facets}
-          facetsLoading={facetsLoading}
-          facetsError={facetsError}
-          isSearching={isSearching}
-          isAnswering={isAnswering}
-          onQueryChange={setQuery}
-          onModeChange={setMode}
-          onTopKChange={setTopK}
-          onAllowFallbackChange={setAllowBm25Fallback}
-          onFiltersChange={setFilters}
-          onRetryFacets={() => void loadFacets()}
-          onAskAndSearch={() => void handleAskAndSearch()}
-          onSearchOnly={() => void handleSearchOnly()}
-        />
+            <button
+              type="button"
+              onClick={() => setAppSection('compare')}
+              aria-current={appSection === 'compare' ? 'page' : undefined}
+              className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${
+                appSection === 'compare'
+                  ? 'bg-brand text-white shadow-sm'
+                  : 'text-ink-secondary hover:bg-subtle hover:text-ink-primary'
+              }`}
+            >
+              <CompareColumnsIcon className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Compare Judgments</span>
+            </button>
 
-        {activeView === 'history' ? (
+            <button
+              type="button"
+              onClick={() => setAppSection('network')}
+              aria-current={appSection === 'network' ? 'page' : undefined}
+              className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${
+                appSection === 'network'
+                  ? 'bg-brand text-white shadow-sm'
+                  : 'text-ink-secondary hover:bg-subtle hover:text-ink-primary'
+              }`}
+            >
+              <NetworkGraphIcon className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Precedent Network</span>
+            </button>
+          </nav>
+        </div>
+
+        <div className={appSection === 'compare' ? 'block' : 'hidden'}>
+          <CompareWorkspace
+            onOpenPdf={setPdfViewerTarget}
+            refreshSignal={compareRefreshSignal}
+          />
+        </div>
+
+        <div className={appSection === 'network' ? 'block' : 'hidden'}>
+          <PrecedentNetworkPage
+            isVisible={appSection === 'network'}
+            refreshSignal={compareRefreshSignal}
+            onOpenPdf={setPdfViewerTarget}
+          />
+        </div>
+
+        <div className={appSection === 'research' ? 'space-y-5' : 'hidden'}>
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:items-stretch">
+          <div className="min-w-0">
+            <SearchFiltersBar
+              filters={filters}
+              facets={facets}
+              facetsLoading={facetsLoading}
+              facetsError={facetsError}
+              mode={mode}
+              isBusy={isSearching || isAnswering}
+              onFiltersChange={setFilters}
+              onModeChange={setMode}
+              onRetryFacets={() => void loadFacets()}
+            />
+          </div>
+
+          <div className="min-w-0">
+            <ResearchWorkspace
+              query={query}
+              mode={mode}
+              topK={topK}
+              allowBm25Fallback={allowBm25Fallback}
+              isSearching={isSearching}
+              isAnswering={isAnswering}
+              historyCount={recentEntries.length}
+              showHistory={showHistory}
+              onQueryChange={setQuery}
+              onTopKChange={setTopK}
+              onAllowFallbackChange={setAllowBm25Fallback}
+              onToggleHistory={() => setShowHistory((prev) => !prev)}
+              onAskAndSearch={() => void handleAskAndSearch()}
+              onSearchOnly={() => void handleSearchOnly()}
+            />
+          </div>
+        </div>
+
+        {showHistory && (
           <RecentResearchPanel
             entries={recentEntries}
             onRestoreEntry={handleRestoreEntry}
             onClearHistory={handleClearHistory}
+            onClose={() => setShowHistory(false)}
           />
-        ) : (
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-            {showAnswerColumn && (
-              <div
-                className={`min-w-0 space-y-6 ${
-                  activeView === 'answer' ? 'lg:col-span-12' : 'lg:col-span-7'
-                }`}
-              >
-                <AnswerPanel
-                  qaResult={qaResult}
-                  qaError={qaError}
-                  isLoading={isAnswering}
-                />
-                {!qaError && (
-                  <CitationPanel
-                    citations={qaResult?.citations ?? []}
-                    hasQaResult={qaResult !== null}
-                    abstained={qaResult?.abstained ?? false}
-                    selectedPassageId={selectedPassageId}
-                    onSelectPassage={handleSelectPassage}
-                    onOpenPdf={setPdfViewerTarget}
-                  />
-                )}
-              </div>
-            )}
+        )}
 
-            {showPassagesColumn && (
-              <div className={`min-w-0 ${activeView === 'passages' ? 'lg:col-span-12' : 'lg:col-span-5'}`}>
-                <PassagesPanel
-                  searchResult={searchResult}
-                  searchError={searchError}
-                  isLoading={isSearching}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <nav
+            aria-label="Workspace views"
+            className="flex flex-wrap items-center gap-1 rounded-lg border border-borderline bg-white p-1 shadow-card"
+          >
+            {viewTabs.map((item) => {
+              const active = activeView === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveView(item.id)}
+                  aria-current={active ? 'page' : undefined}
+                  className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${
+                    active
+                      ? 'bg-brand-soft text-brand ring-1 ring-brand-border'
+                      : 'text-ink-secondary hover:bg-subtle hover:text-ink-primary'
+                  }`}
+                >
+                  <span>{item.label}</span>
+                  {item.count !== undefined && (
+                    <span
+                      className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums-data ${
+                        active ? 'bg-brand text-white' : 'bg-slate-200/80 text-ink-secondary'
+                      }`}
+                    >
+                      {item.count}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          {showAnswerColumn && (
+            <div
+              className={`min-w-0 space-y-6 ${
+                activeView === 'answer' ? 'lg:col-span-12' : 'lg:col-span-7'
+              }`}
+            >
+              <AnswerPanel
+                qaResult={qaResult}
+                qaError={qaError}
+                isLoading={isAnswering}
+              />
+              {!qaError && (
+                <CitationPanel
+                  citations={qaResult?.citations ?? []}
+                  hasQaResult={qaResult !== null}
+                  abstained={qaResult?.abstained ?? false}
                   selectedPassageId={selectedPassageId}
-                  citedPassageIds={citedPassageIds}
+                  onSelectPassage={handleSelectPassage}
                   onOpenPdf={setPdfViewerTarget}
                 />
-              </div>
-            )}
-          </div>
-        )}
+              )}
+            </div>
+          )}
 
-        {activeView !== 'history' && recentEntries.length > 0 && (
-          <RecentResearchPanel
-            entries={recentEntries}
-            onRestoreEntry={handleRestoreEntry}
-            onClearHistory={handleClearHistory}
-          />
-        )}
+          {showPassagesColumn && (
+            <div className={`min-w-0 ${activeView === 'passages' ? 'lg:col-span-12' : 'lg:col-span-5'}`}>
+              <PassagesPanel
+                searchResult={searchResult}
+                searchError={searchError}
+                isLoading={isSearching}
+                selectedPassageId={selectedPassageId}
+                citedPassageIds={citedPassageIds}
+                onOpenPdf={setPdfViewerTarget}
+              />
+            </div>
+          )}
+        </div>
+        </div>
       </main>
 
       <PdfViewerModal

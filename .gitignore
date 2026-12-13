@@ -26,6 +26,8 @@ frontend/dist/
 # Large local binaries and bulk raw Parquet dumps (kept locally, excluded from Git)
 AWS dataset/
 Dataset/metadata/parquet/
+Dataset/precedent_expansion/metadata/
+data/backups/
 
 # IDE / OS
 .vscode/

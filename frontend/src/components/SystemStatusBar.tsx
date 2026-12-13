@@ -31,7 +31,7 @@ export function SystemStatusBar({ health, searchResult, qaResult }: SystemStatus
   return (
     <section
       aria-label="Live system and corpus telemetry"
-      className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
+      className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-4"
     >
       <div className="rounded-lg border border-borderline bg-white px-4 py-3 shadow-card">
         <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-ink-muted">

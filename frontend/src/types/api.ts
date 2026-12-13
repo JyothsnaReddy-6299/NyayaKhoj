@@ -170,11 +170,231 @@ export interface DocumentHighlightsResponse {
 
 export interface PdfViewerTarget {
   documentId: string;
-  passageId: number;
+  passageId?: number;
   originalFilename: string;
   court: string | null;
   year: number | null;
   physicalPageNumbers: number[];
   supportingExcerpt?: string;
   citationId?: string;
+}
+
+export interface DocumentCatalogQuery {
+  limit?: number;
+  offset?: number;
+  court?: string;
+  year?: number;
+  search?: string;
+}
+
+export interface DocumentCatalogItem {
+  document_id: string;
+  original_filename: string;
+  case_title: string | null;
+  court_name: string | null;
+  year: number | null;
+  bench: string | null;
+  case_type: string | null;
+  case_number: string | null;
+  document_type: string;
+  commercial_status: string;
+  page_count: number | null;
+  passage_count: number;
+  needs_ocr: boolean;
+  processing_status: string;
+}
+
+export interface DocumentCatalogResponse {
+  total: number;
+  limit: number;
+  offset: number;
+  documents: DocumentCatalogItem[];
+}
+
+export type SectionStatus = 'grounded' | 'not_stated';
+export type CoverageMode = 'full_document' | 'sampled' | 'unavailable';
+
+export interface CompareDocumentsRequest {
+  document_a_id: string;
+  document_b_id: string;
+  focus?: string;
+}
+
+export interface ComparisonDocumentSummary {
+  document_id: string;
+  original_filename: string;
+  court: string | null;
+  year: number | null;
+  bench: string | null;
+  case_type: string | null;
+  case_number: string | null;
+  case_title: string | null;
+  document_type: string;
+  commercial_status: string;
+  disposal_nature: string | null;
+  judges: string[];
+  page_count: number | null;
+  passages_supplied: number;
+  total_passages: number;
+  coverage_mode: CoverageMode;
+}
+
+export interface VerifiedCaseDetailsSide {
+  parties: string;
+  procedural_posture: string;
+  status: SectionStatus;
+  citations: VerifiedCitation[];
+}
+
+export interface VerifiedTextSide {
+  statement: string;
+  status: SectionStatus;
+  citations: VerifiedCitation[];
+}
+
+export interface VerifiedPointsSide {
+  points: string[];
+  status: SectionStatus;
+  citations: VerifiedCitation[];
+}
+
+export interface CaseDetailsComparisonSection {
+  summary: string;
+  judgment_a: VerifiedCaseDetailsSide;
+  judgment_b: VerifiedCaseDetailsSide;
+}
+
+export interface TextComparisonSection {
+  judgment_a: VerifiedTextSide;
+  judgment_b: VerifiedTextSide;
+}
+
+export interface PointsComparisonSection {
+  judgment_a: VerifiedPointsSide;
+  judgment_b: VerifiedPointsSide;
+}
+
+export interface SimilarityItem {
+  point: string;
+  citations_a: VerifiedCitation[];
+  citations_b: VerifiedCitation[];
+}
+
+export interface DifferenceItem {
+  dimension: string;
+  point: string;
+  citations_a: VerifiedCitation[];
+  citations_b: VerifiedCitation[];
+}
+
+export interface OverallComparisonSection {
+  summary: string;
+  citations: VerifiedCitation[];
+}
+
+export interface CompareDocumentsResponse {
+  document_a: ComparisonDocumentSummary;
+  document_b: ComparisonDocumentSummary;
+  focus: string | null;
+  case_details: CaseDetailsComparisonSection;
+  material_facts: TextComparisonSection;
+  legal_issues: PointsComparisonSection;
+  parties_arguments: TextComparisonSection;
+  court_reasoning: TextComparisonSection;
+  decision_and_outcome: TextComparisonSection;
+  statutes_and_sections: PointsComparisonSection;
+  similarities: SimilarityItem[];
+  differences: DifferenceItem[];
+  overall_comparison: OverallComparisonSection;
+  abstained: boolean;
+  confidence: ConfidenceLevel;
+  limitations: string[];
+  model_name: string;
+  latency_ms: number;
+}
+
+export interface CitationGraphQuery {
+  document_id?: string;
+  court?: string;
+  year?: number;
+  limit?: number;
+}
+
+export interface CitationGraphNode {
+  document_id: string;
+  original_filename: string;
+  case_title: string | null;
+  court_name: string | null;
+  year: number | null;
+  case_type: string | null;
+  case_number: string | null;
+  document_type: string;
+  commercial_status: string;
+  outgoing_citation_count: number;
+  incoming_citation_count: number;
+  unresolved_citation_count: number;
+}
+
+export interface CitationGraphEdge {
+  edge_id: string;
+  source_document_id: string;
+  target_document_id: string;
+  source_filename: string;
+  target_filename: string;
+  mention_count: number;
+  normalized_citations: string[];
+  source_page_numbers: number[];
+  resolution_method: string;
+  confidence: number | null;
+}
+
+export interface CitationGraphStats {
+  total_occurrences: number;
+  unique_normalized_references: number;
+  resolved_occurrences: number;
+  unresolved_occurrences: number;
+  total_edges: number;
+}
+
+export interface CitationGraphResponse {
+  nodes: CitationGraphNode[];
+  edges: CitationGraphEdge[];
+  stats: CitationGraphStats;
+  limit: number;
+  disclaimer: string;
+}
+
+export interface CitationOccurrenceItem {
+  citation_record_id: string;
+  source_document_id: string;
+  source_filename: string | null;
+  source_case_title: string | null;
+  target_document_id: string | null;
+  target_filename: string | null;
+  target_case_title: string | null;
+  original_citation_text: string;
+  normalized_citation: string;
+  citation_type: string;
+  cited_case_title: string | null;
+  source_passage_id: number | null;
+  source_page_numbers: number[];
+  context_excerpt: string;
+  resolution_status: string;
+  resolution_method: string | null;
+  extraction_method: string;
+  confidence: number | null;
+}
+
+export interface DocumentCitationsResponse {
+  document_id: string;
+  original_filename: string;
+  case_title: string | null;
+  court_name: string | null;
+  year: number | null;
+  outgoing_citations: CitationOccurrenceItem[];
+  incoming_citations: CitationOccurrenceItem[];
+  resolved_outgoing_count: number;
+  unresolved_outgoing_count: number;
+  incoming_count: number;
+  disclaimer: string;
 }

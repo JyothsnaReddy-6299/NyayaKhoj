@@ -122,6 +122,46 @@ def test_gemini_provider_does_not_retry_hard_zero_or_daily_quota() -> None:
     assert sleep_calls == []
 
 
+def test_gemini_provider_does_not_retry_prolonged_daily_request_limit() -> None:
+    sleep_calls: list[float] = []
+
+    class DailyRequestLimitModels:
+        def __init__(self) -> None:
+            self.calls = 0
+
+        def embed_content(self, *, model, contents, config):
+            self.calls += 1
+            raise genai_errors.APIError(
+                429,
+                {
+                    "error": {
+                        "code": 429,
+                        "status": "RESOURCE_EXHAUSTED",
+                        "message": (
+                            "Quota exceeded for metric: embed_content_free_tier_requests, limit: 1000. "
+                            "Embed content requests per day limit exceeded on Free Tier."
+                        ),
+                        "details": [{"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": "14012s"}],
+                    }
+                },
+            )
+
+    fake_models = DailyRequestLimitModels()
+    provider = GeminiEmbeddingProvider(
+        api_key="test-key",
+        dimensions=4,
+        max_retries=5,
+        max_retry_delay_seconds=120.0,
+        sleep_fn=sleep_calls.append,
+        client=SimpleNamespace(models=fake_models),
+    )
+
+    with pytest.raises(EmbeddingQuotaError):
+        provider.embed_documents(["p1", "p2"])
+    assert fake_models.calls == 1
+    assert sleep_calls == []
+
+
 def test_sync_service_persists_incrementally_and_reuses_existing_embeddings(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

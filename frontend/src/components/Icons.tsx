@@ -145,3 +145,32 @@ export function ChevronDownIcon(props: IconProps) {
     </svg>
   );
 }
+
+export function CompareColumnsIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} {...props}>
+      <rect x="3" y="4" width="7.5" height="16" rx="1.5" />
+      <rect x="13.5" y="4" width="7.5" height="16" rx="1.5" />
+      <path strokeLinecap="round" d="M5.5 8.5h2.5M5.5 12h2.5M16 8.5h2.5M16 12h2.5" />
+    </svg>
+  );
+}
+
+export function SwapHorizontalIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} {...props}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M7 7h11l-3-3m3 3-3 3M17 17H6l3-3m-3 3 3 3" />
+    </svg>
+  );
+}
+
+export function NetworkGraphIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} {...props}>
+      <circle cx="6" cy="6" r="2.5" />
+      <circle cx="18" cy="6" r="2.5" />
+      <circle cx="12" cy="18" r="2.5" />
+      <path strokeLinecap="round" d="M8.2 7.4L15.8 7.4M7.2 8.2L10.8 15.8M16.8 8.2L13.2 15.8" />
+    </svg>
+  );
+}

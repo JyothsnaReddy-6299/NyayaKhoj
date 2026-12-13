@@ -3,11 +3,13 @@
 import hashlib
 import json
 import logging
+import re
 import uuid
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
+import pymupdf
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.db.models.enums import (
@@ -62,6 +64,48 @@ class IngestionSummary:
     failures: list[dict[str, str]]
 
 
+def _normalize_title_key(title: str | None) -> str | None:
+    if not title:
+        return None
+    stripped = re.sub(r"^[A-Za-z0-9./()\-\s]+?\bof\s+", "", title.strip(), flags=re.IGNORECASE)
+    cleaned = re.sub(r"[^a-z0-9]+", " ", stripped.lower()).strip()
+    return cleaned or None
+
+
+def _find_existing_document(
+    doc_repo: DocumentRepository,
+    item: DiscoveredPdf,
+    sha256_hash: str,
+) -> tuple[Any | None, str | None]:
+    """Match an incoming PDF to an existing document using canonical identity checks."""
+    matched = doc_repo.get_by_sha256(sha256_hash)
+    if matched is not None:
+        return matched, "sha256_match"
+    matched = doc_repo.get_by_relative_path(item.relative_path)
+    if matched is not None:
+        return matched, "relative_path_match"
+    if item.s3_uri:
+        matched = doc_repo.get_by_s3_uri(item.s3_uri)
+        if matched is not None:
+            return matched, "s3_uri_match"
+    if item.cnr:
+        cnr_hits = [
+            d for d in doc_repo.list_by_cnr(item.cnr)
+            if d.original_filename == item.original_filename
+        ]
+        if cnr_hits:
+            return cnr_hits[0], "cnr_filename_match"
+    if item.case_number and item.court_name and item.parquet_decision_date is not None:
+        matched = doc_repo.get_by_case_identity(
+            case_number=item.case_number,
+            court_name=item.court_name,
+            decision_date=item.parquet_decision_date,
+        )
+        if matched is not None:
+            return matched, "case_number_court_date_match"
+    return None, None
+
+
 class IngestionPipeline:
     """Runs idempotent PDF ingestion into PostgreSQL using per-document transactions."""
 
@@ -76,6 +120,101 @@ class IngestionPipeline:
         self._dataset_root = dataset_root.resolve()
         self._report_dir = report_dir
 
+    def inspect_duplicates(self, discovered: list[DiscoveredPdf]) -> dict[str, Any]:
+        """Run read-only manifest, PDF readability, and 4-tier duplicate checks against PostgreSQL."""
+        new_records: list[dict[str, Any]] = []
+        existing_duplicates: list[dict[str, Any]] = []
+        ambiguous_candidates: list[dict[str, Any]] = []
+        unreadable_pdfs: list[dict[str, Any]] = []
+
+        with self._session_factory() as session:
+            doc_repo = DocumentRepository(session)
+            for item in discovered:
+                sha256_hash = compute_sha256(item.file_path)
+                file_size_bytes = item.file_path.stat().st_size
+
+                try:
+                    with pymupdf.open(item.file_path) as pdf_doc:
+                        pdf_pages = pdf_doc.page_count
+                        if pdf_pages <= 0:
+                            unreadable_pdfs.append(
+                                {"local_filename": item.local_filename, "error": "Zero pages"}
+                            )
+                except Exception as exc:
+                    unreadable_pdfs.append(
+                        {"local_filename": item.local_filename, "error": f"{type(exc).__name__}: {exc}"}
+                    )
+                    pdf_pages = 0
+
+                matched_doc, dup_reason = _find_existing_document(doc_repo, item, sha256_hash)
+
+                if matched_doc is not None:
+                    existing_duplicates.append(
+                        {
+                            "local_filename": item.local_filename,
+                            "existing_document_id": str(matched_doc.id),
+                            "existing_local_filename": matched_doc.local_filename,
+                            "reason": dup_reason,
+                        }
+                    )
+                    continue
+
+                # Check canonical title+court+year ambiguity without silent deduplication
+                item_title_key = _normalize_title_key(item.case_title)
+                if item_title_key and item.court_name and item.year is not None:
+                    same_cy = doc_repo.list_by_court_and_year(
+                        court_name=item.court_name,
+                        year=item.year,
+                    )
+                    similar = [
+                        d
+                        for d in same_cy
+                        if _normalize_title_key(d.case_title) == item_title_key
+                    ]
+                    if similar:
+                        ambiguous_candidates.append(
+                            {
+                                "local_filename": item.local_filename,
+                                "case_number": item.case_number,
+                                "decision_date": str(item.parquet_decision_date or ""),
+                                "similar_existing": [
+                                    {
+                                        "document_id": str(d.id),
+                                        "local_filename": d.local_filename,
+                                        "case_number": d.case_number,
+                                        "decision_date": str(d.parquet_decision_date or ""),
+                                    }
+                                    for d in similar
+                                ],
+                            }
+                        )
+
+                new_records.append(
+                    {
+                        "local_filename": item.local_filename,
+                        "original_filename": item.original_filename,
+                        "relative_path": item.relative_path,
+                        "court_name": item.court_name,
+                        "year": item.year,
+                        "case_number": item.case_number,
+                        "page_count": pdf_pages,
+                        "file_size_bytes": file_size_bytes,
+                        "sha256_hash": sha256_hash,
+                    }
+                )
+
+        return {
+            "total_discovered": len(discovered),
+            "new_records_count": len(new_records),
+            "existing_duplicates_count": len(existing_duplicates),
+            "ambiguous_candidates_count": len(ambiguous_candidates),
+            "unreadable_pdfs_count": len(unreadable_pdfs),
+            "new_records": new_records,
+            "existing_duplicates": existing_duplicates,
+            "ambiguous_candidates": ambiguous_candidates,
+            "unreadable_pdfs": unreadable_pdfs,
+        }
+
     def run(
         self,
         *,
@@ -84,19 +223,33 @@ class IngestionPipeline:
         reparse: bool = False,
     ) -> IngestionSummary:
         """Discover and ingest PDFs cleanly, skipping unchanged SHA-256 documents."""
-        run_type = IngestionRunType.REPARSE if reparse else IngestionRunType.INCREMENTAL
         discovered = discover_selected_pdfs(
             self._dataset_root,
             pdf_subdir=pdf_subdir,
             candidate_csv_relpath=candidate_csv_relpath,
         )
+        return self.run_discovered(
+            discovered,
+            source_manifest=candidate_csv_relpath.as_posix(),
+            reparse=reparse,
+        )
+
+    def run_discovered(
+        self,
+        discovered: list[DiscoveredPdf],
+        *,
+        source_manifest: str,
+        reparse: bool = False,
+    ) -> IngestionSummary:
+        """Ingest a pre-discovered list of PDFs idempotently into PostgreSQL."""
+        run_type = IngestionRunType.REPARSE if reparse else IngestionRunType.INCREMENTAL
 
         # 1. Create IngestionRun record
         with self._session_factory() as session:
             run_repo = IngestionRunRepository(session)
             run = run_repo.create_run(
                 run_type=run_type,
-                source_manifest=candidate_csv_relpath.as_posix(),
+                source_manifest=source_manifest,
                 parser_version=PARSER_VERSION,
                 chunker_version=CHUNKER_VERSION,
             )
@@ -204,14 +357,11 @@ class IngestionPipeline:
             page_repo = DocumentPageRepository(session)
             passage_repo = PassageRepository(session)
 
-            existing = doc_repo.get_by_relative_path(item.relative_path) or doc_repo.get_by_sha256(
-                sha256_hash
-            )
+            existing, _ = _find_existing_document(doc_repo, item, sha256_hash)
 
             if (
                 existing is not None
                 and not reparse
-                and existing.sha256_hash == sha256_hash
                 and existing.processing_status == ProcessingStatus.CHUNKED
             ):
                 return {"action": "skipped", "needs_ocr": existing.needs_ocr}
@@ -272,8 +422,10 @@ class IngestionPipeline:
                     extraction_method=ExtractionMethod.PARQUET_SEED,
                     ingestion_run_id=run_id,
                     field_provenance_json=item.metadata_seed["field_provenance_json"],
-                    judges=item.metadata_seed["judges"],
-                    dispute_category=item.metadata_seed["dispute_category"],
+                    judges=item.metadata_seed.get("judges", []),
+                    petitioners=item.metadata_seed.get("petitioners", []),
+                    respondents=item.metadata_seed.get("respondents", []),
+                    dispute_category=item.metadata_seed.get("dispute_category"),
                 )
 
             page_rows = page_repo.bulk_create_pages(
@@ -348,9 +500,7 @@ class IngestionPipeline:
 
         with self._session_factory() as session:
             doc_repo = DocumentRepository(session)
-            existing = doc_repo.get_by_relative_path(item.relative_path) or doc_repo.get_by_sha256(
-                sha256_hash
-            )
+            existing, _ = _find_existing_document(doc_repo, item, sha256_hash)
             if existing is None:
                 doc_repo.create_document(
                     cnr=item.cnr,

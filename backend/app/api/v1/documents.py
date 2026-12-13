@@ -11,8 +11,9 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.api.deps import get_app_settings, get_document_comparison_service
+from app.api.v1.citations import LEGAL_CITATION_DISCLAIMER
 from app.core.config import Settings
-from app.db.repositories import DocumentRepository
+from app.db.repositories import CitationRepository, DocumentRepository
 from app.db.session import DatabaseNotConfiguredError, get_session_factory
 from app.generation.compare_schemas import CompareDocumentsResponse
 from app.generation.compare_service import (
@@ -341,3 +342,143 @@ def get_document_highlights(
             for p in result.pages
         ],
     )
+
+
+class CitationOccurrenceItem(BaseModel):
+    """Extracted case-law reference occurrence with source and target provenance."""
+
+    citation_record_id: uuid.UUID
+    source_document_id: uuid.UUID
+    source_filename: str | None = None
+    source_case_title: str | None = None
+    target_document_id: uuid.UUID | None = None
+    target_filename: str | None = None
+    target_case_title: str | None = None
+    original_citation_text: str
+    normalized_citation: str
+    citation_type: str
+    cited_case_title: str | None = None
+    source_passage_id: int | None = None
+    source_page_numbers: list[int] = Field(default_factory=list)
+    context_excerpt: str
+    resolution_status: str
+    resolution_method: str | None = None
+    extraction_method: str
+    confidence: float | None = None
+
+
+class DocumentCitationsResponse(BaseModel):
+    """Outgoing and incoming extracted citations for one judgment document."""
+
+    document_id: uuid.UUID
+    original_filename: str
+    case_title: str | None = None
+    court_name: str | None = None
+    year: int | None = None
+    outgoing_citations: list[CitationOccurrenceItem]
+    incoming_citations: list[CitationOccurrenceItem]
+    resolved_outgoing_count: int
+    unresolved_outgoing_count: int
+    incoming_count: int
+    disclaimer: str = LEGAL_CITATION_DISCLAIMER
+
+
+@router.get(
+    "/{document_id}/citations",
+    response_model=DocumentCitationsResponse,
+    summary="List outgoing and incoming extracted case citations for one judgment",
+)
+def get_document_citations(
+    document_id: uuid.UUID,
+    session_factory: sessionmaker[Session] = Depends(get_db_session_factory),
+) -> DocumentCitationsResponse:
+    """Return resolved/unresolved outgoing citations and resolved incoming corpus citations."""
+    try:
+        with session_factory() as session:
+            doc = DocumentRepository(session).get_by_id(document_id)
+            if doc is None:
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail=f"Document {document_id} was not found.",
+                )
+
+            cit_repo = CitationRepository(session)
+            outgoing_rows = cit_repo.list_occurrences_by_source(document_id)
+            incoming_rows = cit_repo.list_incoming_occurrences(document_id)
+
+            outgoing_items = [
+                CitationOccurrenceItem(
+                    citation_record_id=occ.id,
+                    source_document_id=occ.source_document_id,
+                    source_filename=doc.original_filename,
+                    source_case_title=doc.case_title,
+                    target_document_id=occ.target_document_id,
+                    target_filename=occ.target_document.original_filename if occ.target_document else None,
+                    target_case_title=occ.target_document.case_title if occ.target_document else None,
+                    original_citation_text=occ.original_citation_text,
+                    normalized_citation=occ.normalized_citation,
+                    citation_type=occ.citation_type,
+                    cited_case_title=occ.cited_case_title,
+                    source_passage_id=occ.source_passage_id,
+                    source_page_numbers=list(occ.source_page_numbers or []),
+                    context_excerpt=occ.context_excerpt,
+                    resolution_status=occ.resolution_status.value,
+                    resolution_method=occ.resolution_method,
+                    extraction_method=occ.extraction_method,
+                    confidence=occ.confidence,
+                )
+                for occ in outgoing_rows
+            ]
+
+            incoming_items = [
+                CitationOccurrenceItem(
+                    citation_record_id=occ.id,
+                    source_document_id=occ.source_document_id,
+                    source_filename=occ.source_document.original_filename if occ.source_document else None,
+                    source_case_title=occ.source_document.case_title if occ.source_document else None,
+                    target_document_id=occ.target_document_id,
+                    target_filename=doc.original_filename,
+                    target_case_title=doc.case_title,
+                    original_citation_text=occ.original_citation_text,
+                    normalized_citation=occ.normalized_citation,
+                    citation_type=occ.citation_type,
+                    cited_case_title=occ.cited_case_title,
+                    source_passage_id=occ.source_passage_id,
+                    source_page_numbers=list(occ.source_page_numbers or []),
+                    context_excerpt=occ.context_excerpt,
+                    resolution_status=occ.resolution_status.value,
+                    resolution_method=occ.resolution_method,
+                    extraction_method=occ.extraction_method,
+                    confidence=occ.confidence,
+                )
+                for occ in incoming_rows
+            ]
+
+            resolved_out = sum(1 for item in outgoing_items if item.resolution_status == "resolved")
+            unresolved_out = len(outgoing_items) - resolved_out
+
+            return DocumentCitationsResponse(
+                document_id=doc.id,
+                original_filename=doc.original_filename,
+                case_title=doc.case_title,
+                court_name=doc.court_name,
+                year=doc.year,
+                outgoing_citations=outgoing_items,
+                incoming_citations=incoming_items,
+                resolved_outgoing_count=resolved_out,
+                unresolved_outgoing_count=unresolved_out,
+                incoming_count=len(incoming_items),
+                disclaimer=LEGAL_CITATION_DISCLAIMER,
+            )
+    except HTTPException:
+        raise
+    except DatabaseNotConfiguredError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        ) from exc
+    except SQLAlchemyError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database unavailable while fetching document citations.",
+        ) from exc

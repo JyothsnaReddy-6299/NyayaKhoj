@@ -1,4 +1,11 @@
 import type {
+  CitationGraphQuery,
+  CitationGraphResponse,
+  CompareDocumentsRequest,
+  CompareDocumentsResponse,
+  DocumentCatalogQuery,
+  DocumentCatalogResponse,
+  DocumentCitationsResponse,
   DocumentHighlightsResponse,
   HealthResponse,
   QARequest,
@@ -124,6 +131,64 @@ export function fetchDocumentHighlights(
   }
   return requestJson<DocumentHighlightsResponse>(
     `/api/v1/documents/${encodeURIComponent(documentId)}/highlights?${params.toString()}`,
+    { method: 'GET' },
+  );
+}
+
+export function fetchDocumentsCatalog(
+  query: DocumentCatalogQuery = {},
+): Promise<DocumentCatalogResponse> {
+  const params = new URLSearchParams();
+  if (query.limit !== undefined) params.set('limit', String(query.limit));
+  if (query.offset !== undefined) params.set('offset', String(query.offset));
+  if (query.court !== undefined && query.court.trim()) params.set('court', query.court.trim());
+  if (query.year !== undefined) params.set('year', String(query.year));
+  if (query.search !== undefined && query.search.trim()) {
+    params.set('search', query.search.trim());
+  }
+  const qs = params.toString();
+  return requestJson<DocumentCatalogResponse>(
+    qs ? `/api/v1/documents?${qs}` : '/api/v1/documents',
+    { method: 'GET' },
+  );
+}
+
+export function compareJudgments(
+  payload: CompareDocumentsRequest,
+): Promise<CompareDocumentsResponse> {
+  const body: CompareDocumentsRequest = {
+    document_a_id: payload.document_a_id,
+    document_b_id: payload.document_b_id,
+  };
+  if (payload.focus !== undefined && payload.focus.trim()) {
+    body.focus = payload.focus.trim();
+  }
+  return requestJson<CompareDocumentsResponse>('/api/v1/documents/compare', {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
+}
+
+export function fetchCitationGraph(
+  query: CitationGraphQuery = {},
+): Promise<CitationGraphResponse> {
+  const params = new URLSearchParams();
+  if (query.document_id) params.set('document_id', query.document_id);
+  if (query.court !== undefined && query.court.trim()) params.set('court', query.court.trim());
+  if (query.year !== undefined) params.set('year', String(query.year));
+  if (query.limit !== undefined) params.set('limit', String(query.limit));
+  const qs = params.toString();
+  return requestJson<CitationGraphResponse>(
+    qs ? `/api/v1/citations/graph?${qs}` : '/api/v1/citations/graph',
+    { method: 'GET' },
+  );
+}
+
+export function fetchDocumentCitations(
+  documentId: string,
+): Promise<DocumentCitationsResponse> {
+  return requestJson<DocumentCitationsResponse>(
+    `/api/v1/documents/${encodeURIComponent(documentId)}/citations`,
     { method: 'GET' },
   );
 }

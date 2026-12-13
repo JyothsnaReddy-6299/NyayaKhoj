@@ -38,7 +38,9 @@ def _is_non_retryable_quota(message: str) -> bool:
         "LIMIT: 0" in upper
         or "PERDAY" in upper
         or "PER_DAY" in upper
+        or "PER DAY" in upper
         or "DAILY LIMIT" in upper
+        or "EMBED_CONTENT_FREE_TIER_REQUESTS" in upper
     )
 
 
@@ -211,12 +213,15 @@ class GeminiEmbeddingProvider(EmbeddingProvider):
                 if is_rate_limit:
                     last_exc = exc
                     last_was_quota = True
-                    if _is_non_retryable_quota(msg) or attempt == self._max_retries:
+                    server_delay = extract_retry_delay_seconds(exc)
+                    if (
+                        _is_non_retryable_quota(msg)
+                        or (server_delay is not None and server_delay > self._max_retry_delay_seconds)
+                        or attempt == self._max_retries
+                    ):
                         raise EmbeddingQuotaError(
                             f"Gemini embedding quota/rate limit error (HTTP {status_code}): {msg}"
                         ) from exc
-
-                    server_delay = extract_retry_delay_seconds(exc)
                     wait_seconds = self._compute_backoff_delay(
                         attempt=attempt,
                         is_rate_limit=True,

@@ -1,7 +1,10 @@
 """Repository for passages and passage_page_spans persistence."""
 
+from __future__ import annotations
+
 import hashlib
 import uuid
+from typing import TYPE_CHECKING
 
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session, joinedload, selectinload
@@ -10,7 +13,9 @@ from app.db.models.document import Document
 from app.db.models.passage import Passage
 from app.db.models.passage_page_span import PassagePageSpan
 from app.db.repositories.base import BaseRepository
-from app.retrieval.schemas import SearchFilters
+
+if TYPE_CHECKING:
+    from app.retrieval.schemas import SearchFilters
 
 
 def _escape_like_pattern(term: str) -> str:

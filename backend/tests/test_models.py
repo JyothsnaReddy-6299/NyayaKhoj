@@ -27,6 +27,8 @@ def test_metadata_registers_phase1_to_phase4_tables() -> None:
         "qa_sessions",
         "qa_turns",
         "qa_citations",
+        "citation_edges",
+        "extracted_citations",
     }
 
 

@@ -31,6 +31,37 @@ class DocumentRepository(BaseRepository[Document]):
         stmt = select(Document).where(Document.relative_path == relative_path)
         return self._session.scalar(stmt)
 
+    def get_by_s3_uri(self, s3_uri: str) -> Document | None:
+        stmt = select(Document).where(Document.s3_uri == s3_uri)
+        return self._session.scalar(stmt)
+
+    def get_by_case_identity(
+        self,
+        *,
+        case_number: str,
+        court_name: str,
+        decision_date: date,
+    ) -> Document | None:
+        stmt = select(Document).where(
+            Document.case_number == case_number,
+            Document.court_name == court_name,
+            Document.parquet_decision_date == decision_date,
+        )
+        return self._session.scalar(stmt)
+
+    def list_by_court_and_year(
+        self,
+        *,
+        court_name: str | None,
+        year: int | None,
+    ) -> list[Document]:
+        stmt = select(Document)
+        if court_name is not None:
+            stmt = stmt.where(Document.court_name == court_name)
+        if year is not None:
+            stmt = stmt.where(Document.year == year)
+        return list(self._session.scalars(stmt).all())
+
     def list_by_cnr(self, cnr: str) -> list[Document]:
         stmt = select(Document).where(Document.cnr == cnr)
         return list(self._session.scalars(stmt).all())

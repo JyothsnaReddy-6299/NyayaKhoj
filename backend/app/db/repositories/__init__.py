@@ -1,6 +1,7 @@
 """Database repositories package."""
 
 from app.db.repositories.base import BaseRepository
+from app.db.repositories.citation_repository import CitationRepository
 from app.db.repositories.document_metadata_repository import DocumentMetadataRepository
 from app.db.repositories.document_page_repository import DocumentPageRepository
 from app.db.repositories.document_repository import DocumentRepository
@@ -11,6 +12,7 @@ from app.db.repositories.qa_repository import QARepository
 
 __all__ = [
     "BaseRepository",
+    "CitationRepository",
     "DocumentMetadataRepository",
     "DocumentPageRepository",
     "DocumentRepository",

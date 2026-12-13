@@ -1,10 +1,10 @@
 {
   "index_type": "faiss",
-  "index_version": "faiss_20261212T140217Z_12369182",
+  "index_version": "faiss_20261213T044105Z_2a5b94f6",
   "embedding_provider": "gemini",
   "embedding_model": "gemini-embedding-001",
   "embedding_dim": 768,
-  "passage_count": 112,
-  "corpus_checksum": "123691828b6b2fd8a1576ed8b8c19178fedc6f764345def46cea889d29489134",
-  "created_at": "2026-12-12T14:02:17.358493+00:00"
+  "passage_count": 1318,
+  "corpus_checksum": "2a5b94f674ef0793a0a69cf08e6b3db151d00229836ac51986355a2a858202eb",
+  "created_at": "2026-12-13T04:41:05.456216+00:00"
 }

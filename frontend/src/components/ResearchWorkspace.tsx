@@ -1,11 +1,6 @@
 import { useState, type FormEvent, type KeyboardEvent } from 'react';
-import type {
-  RetrievalMode,
-  SearchFilterFacetsResponse,
-  SearchFilters,
-} from '../types/api';
-import { SearchIcon, SparkDocumentIcon } from './Icons';
-import { SearchFiltersBar } from './SearchFiltersBar';
+import type { RetrievalMode } from '../types/api';
+import { ClockHistoryIcon, SearchIcon, SparkDocumentIcon } from './Icons';
 import { InfoTooltip } from './Tooltip';
 
 interface ResearchWorkspaceProps {
@@ -13,50 +8,17 @@ interface ResearchWorkspaceProps {
   mode: RetrievalMode;
   topK: number;
   allowBm25Fallback: boolean;
-  filters: SearchFilters;
-  facets: SearchFilterFacetsResponse | null;
-  facetsLoading: boolean;
-  facetsError: string | null;
   isSearching: boolean;
   isAnswering: boolean;
+  historyCount: number;
+  showHistory: boolean;
   onQueryChange: (value: string) => void;
-  onModeChange: (mode: RetrievalMode) => void;
   onTopKChange: (topK: number) => void;
   onAllowFallbackChange: (allow: boolean) => void;
-  onFiltersChange: (next: SearchFilters) => void;
-  onRetryFacets: () => void;
+  onToggleHistory: () => void;
   onAskAndSearch: () => void;
   onSearchOnly: () => void;
 }
-
-const MODE_OPTIONS: Array<{
-  value: RetrievalMode;
-  label: string;
-  summary: string;
-  tooltip: string;
-}> = [
-  {
-    value: 'hybrid',
-    label: 'Hybrid (RRF)',
-    summary: 'Exact keywords + semantic meaning',
-    tooltip:
-      'Combines BM25 keyword rankings and Gemini FAISS vector rankings using Reciprocal Rank Fusion (k=60) without mixing incompatible raw score scales.',
-  },
-  {
-    value: 'bm25',
-    label: 'BM25 Keyword',
-    summary: 'Statutes, sections & case numbers',
-    tooltip:
-      'Lexical retrieval tuned to preserve Indian legal citations, section numbers (e.g., Section 34, 29A), and party names.',
-  },
-  {
-    value: 'semantic',
-    label: 'Semantic Vector',
-    summary: 'Conceptual legal similarity',
-    tooltip:
-      'Embeds your query with Gemini (gemini-embedding-001) and searches normalized FAISS vectors for conceptually related passages.',
-  },
-];
 
 const DEPTH_OPTIONS: Array<{ value: number; label: string }> = [
   { value: 3, label: 'Top 3 passages (Recommended for QA)' },
@@ -70,18 +32,14 @@ export function ResearchWorkspace({
   mode,
   topK,
   allowBm25Fallback,
-  filters,
-  facets,
-  facetsLoading,
-  facetsError,
   isSearching,
   isAnswering,
+  historyCount,
+  showHistory,
   onQueryChange,
-  onModeChange,
   onTopKChange,
   onAllowFallbackChange,
-  onFiltersChange,
-  onRetryFacets,
+  onToggleHistory,
   onAskAndSearch,
   onSearchOnly,
 }: ResearchWorkspaceProps) {
@@ -126,11 +84,11 @@ export function ResearchWorkspace({
   return (
     <section
       aria-label="Legal research query workspace"
-      className="rounded-xl border border-borderline bg-white p-5 shadow-card sm:p-6"
+      className="flex h-full flex-col rounded-xl border border-borderline bg-white p-5 shadow-card sm:p-6"
     >
-      <form onSubmit={handleSubmit} className="space-y-5">
+      <form onSubmit={handleSubmit} className="flex flex-1 flex-col justify-between gap-4">
         <div>
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
               <h2 className="font-serif text-lg font-bold text-ink-primary">
                 Legal Research Workspace
@@ -140,18 +98,42 @@ export function ResearchWorkspace({
                 answer with verifiable physical page citations.
               </p>
             </div>
-            {query.length > 0 && !isBusy && (
+            <div className="flex shrink-0 items-center gap-2">
+              {query.length > 0 && !isBusy && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onQueryChange('');
+                    setValidationMessage(null);
+                  }}
+                  className="rounded-md px-2 py-1 text-xs font-medium text-ink-muted transition hover:bg-subtle hover:text-ink-primary"
+                >
+                  Clear query
+                </button>
+              )}
               <button
                 type="button"
-                onClick={() => {
-                  onQueryChange('');
-                  setValidationMessage(null);
-                }}
-                className="rounded-md px-2 py-1 text-xs font-medium text-ink-muted transition hover:bg-subtle hover:text-ink-primary"
+                onClick={onToggleHistory}
+                aria-expanded={showHistory}
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${
+                  showHistory
+                    ? 'border-brand bg-brand-soft text-brand'
+                    : 'border-borderline bg-subtle text-ink-secondary hover:border-slate-300 hover:bg-white hover:text-ink-primary'
+                }`}
               >
-                Clear query
+                <ClockHistoryIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>History</span>
+                {historyCount > 0 && (
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums-data ${
+                      showHistory ? 'bg-brand text-white' : 'bg-slate-200/80 text-ink-secondary'
+                    }`}
+                  >
+                    {historyCount}
+                  </span>
+                )}
               </button>
-            )}
+            </div>
           </div>
 
           <label htmlFor="research-query" className="sr-only">
@@ -159,7 +141,7 @@ export function ResearchWorkspace({
           </label>
           <textarea
             id="research-query"
-            rows={3}
+            rows={7}
             maxLength={1000}
             value={query}
             onChange={(e) => handleQueryInput(e.target.value)}
@@ -177,56 +159,8 @@ export function ResearchWorkspace({
           </div>
         </div>
 
-        <fieldset className="border-t border-borderline pt-4">
-          <legend className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-ink-secondary">
-            <span>Retrieval Mode</span>
-            <InfoTooltip
-              label="Retrieval mode overview"
-              content="Choose Hybrid (RRF) for balanced doctrinal and exact-citation search, BM25 for strict statutory strings, or Semantic for conceptual similarity."
-            />
-          </legend>
-
-          <div className="mt-2.5 grid grid-cols-1 gap-2.5 md:grid-cols-3">
-            {MODE_OPTIONS.map((opt) => {
-              const active = mode === opt.value;
-              return (
-                <div
-                  key={opt.value}
-                  className={`relative rounded-lg border p-3 transition ${
-                    active
-                      ? 'border-brand bg-brand-soft/60 ring-1 ring-brand/25'
-                      : 'border-borderline bg-subtle hover:border-slate-300 hover:bg-white'
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <button
-                      type="button"
-                      onClick={() => onModeChange(opt.value)}
-                      disabled={isBusy}
-                      aria-pressed={active}
-                      className="flex-1 text-left focus:outline-none"
-                    >
-                      <span
-                        className={`block text-xs font-semibold ${
-                          active ? 'text-brand' : 'text-ink-primary'
-                        }`}
-                      >
-                        {opt.label}
-                      </span>
-                      <span className="mt-0.5 block text-[11px] leading-snug text-ink-secondary">
-                        {opt.summary}
-                      </span>
-                    </button>
-                    <InfoTooltip label={`${opt.label} explanation`} content={opt.tooltip} />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </fieldset>
-
-        <div className="flex flex-col gap-4 border-t border-borderline pt-4 lg:flex-row lg:items-end lg:justify-between">
-          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:gap-5">
+        <div className="flex flex-col gap-3.5 border-t border-borderline pt-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
             <div>
               <div className="flex items-center gap-1.5">
                 <label
@@ -256,7 +190,7 @@ export function ResearchWorkspace({
             </div>
 
             {mode === 'hybrid' && (
-              <div className="flex items-center gap-2 pb-1.5">
+              <div className="flex items-center gap-2 pb-1">
                 <label className="flex cursor-pointer items-center gap-2 text-xs text-ink-secondary">
                   <input
                     type="checkbox"
@@ -275,7 +209,7 @@ export function ResearchWorkspace({
             )}
           </div>
 
-          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:justify-end">
             <button
               type="button"
               onClick={() => {
@@ -296,23 +230,13 @@ export function ResearchWorkspace({
             <button
               type="submit"
               disabled={isBusy}
-              className="inline-flex items-center justify-center gap-2 rounded-lg bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#FF9B51] px-5 py-2.5 text-sm font-semibold text-[#25343F] shadow-sm transition hover:bg-[#F08637] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9B51] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <SparkDocumentIcon className="h-4 w-4" aria-hidden="true" />
               <span>{isAnswering ? 'Synthesizing & Verifying...' : 'Search & Answer'}</span>
             </button>
           </div>
         </div>
-
-        <SearchFiltersBar
-          filters={filters}
-          facets={facets}
-          facetsLoading={facetsLoading}
-          facetsError={facetsError}
-          isBusy={isBusy}
-          onFiltersChange={onFiltersChange}
-          onRetryFacets={onRetryFacets}
-        />
       </form>
     </section>
   );

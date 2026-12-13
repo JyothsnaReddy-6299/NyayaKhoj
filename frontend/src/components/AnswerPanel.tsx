@@ -255,7 +255,7 @@ export function AnswerPanel({ qaResult, qaError, isLoading }: AnswerPanelProps) 
         )}
 
         {qaResult.limitations.length > 0 && (
-          <div className="rounded-lg border border-borderline bg-[#FAF9F5] p-4">
+          <div className="rounded-lg border border-borderline bg-subtle p-4">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-secondary">
               Limitations &amp; Corpus Caveats
             </h3>

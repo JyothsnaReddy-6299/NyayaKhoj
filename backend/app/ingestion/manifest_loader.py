@@ -1,9 +1,11 @@
 """Read-only discovery of downloaded PDFs and mapping to existing CSV metadata."""
 
 import csv
+import hashlib
+import json
 import re
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
@@ -11,6 +13,13 @@ from app.db.models.enums import CommercialStatus
 
 _FILENAME_DATE_RE = re.compile(r"_(\d{4}-\d{2}-\d{2})\.pdf$", re.IGNORECASE)
 _CASE_PREFIX_RE = re.compile(r"^([A-Za-z0-9().\-\s]+?)/(\d+/\d{4})\s+of\s+", re.IGNORECASE)
+_HC_PARTY_SPLIT_RE = re.compile(r"^(.+?)\s+of\s+(.+?)\s+Vs\.?\s+(.+)$", re.IGNORECASE)
+
+_PRECEDENT_BENCH_LABELS = {
+    "dhcdb": "Delhi",
+    "calcutta_original_side": "Calcutta Original Side",
+    "calcutta_appellate_side": "Calcutta Appellate Side",
+}
 
 
 @dataclass(frozen=True)
@@ -41,10 +50,45 @@ class DiscoveredPdf:
 def _parse_iso_date(value: str | None) -> date | None:
     if not value or not value.strip():
         return None
+    raw = value.strip()
     try:
-        return date.fromisoformat(value.strip()[:10])
+        return date.fromisoformat(raw[:10])
+    except ValueError:
+        pass
+    try:
+        return datetime.strptime(raw[:10], "%d-%m-%Y").date()
     except ValueError:
         return None
+
+
+def _compute_file_sha256(file_path: Path) -> str:
+    digest = hashlib.sha256()
+    with file_path.open("rb") as handle:
+        for block in iter(lambda: handle.read(65536), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def _split_hc_parties(case_title: str | None) -> tuple[list[str], list[str]]:
+    if not case_title:
+        return ([], [])
+    match = _HC_PARTY_SPLIT_RE.match(case_title.strip())
+    if not match:
+        return ([], [])
+    pet = match.group(2).strip(" ,")
+    resp = match.group(3).strip(" ,")
+    return ([pet] if pet else [], [resp] if resp else [])
+
+
+def _clean_nullable_str(value: Any, *, max_len: int | None = None) -> str | None:
+    if value is None:
+        return None
+    text = str(value).strip()
+    if not text or text.lower() == "nan":
+        return None
+    if max_len is not None and len(text) > max_len:
+        return text[:max_len]
+    return text
 
 
 def _parse_filename_date(filename: str) -> date | None:
@@ -173,6 +217,176 @@ def discover_selected_pdfs(
                     disposal_nature=None,
                     commercial_status=CommercialStatus.UNVERIFIED,
                     metadata_seed=None,
+                )
+            )
+
+    return discovered
+
+
+def discover_precedent_pdfs(
+    dataset_root: Path,
+    *,
+    manifest_relpath: Path = Path("precedent_expansion") / "manifests" / "precedent_download_manifest.csv",
+    verify_sha256: bool = True,
+) -> list[DiscoveredPdf]:
+    """Load targeted precedent expansion manifest and pair with official Parquet metadata."""
+    root_resolved = dataset_root.resolve()
+    manifest_path = (root_resolved / manifest_relpath).resolve()
+    if not manifest_path.is_file():
+        raise FileNotFoundError(f"Precedent manifest does not exist: {manifest_path}")
+
+    official_meta_path = manifest_path.with_name("precedent_official_metadata.json")
+    official_by_local: dict[str, dict[str, Any]] = {}
+    if official_meta_path.is_file():
+        official_by_local = json.loads(official_meta_path.read_text(encoding="utf-8"))
+
+    discovered: list[DiscoveredPdf] = []
+    with manifest_path.open("r", encoding="utf-8", newline="") as handle:
+        for row in csv.DictReader(handle):
+            local_filename = _clean_nullable_str(row.get("Local filename"))
+            source_dataset = _clean_nullable_str(row.get("Source dataset"))
+            s3_uri = _clean_nullable_str(row.get("Original source object path"))
+            if not local_filename or not source_dataset:
+                continue
+
+            subdir = (
+                Path("precedent_expansion") / "judgments" / "supreme_court"
+                if source_dataset == "indian-supreme-court-judgments"
+                else Path("precedent_expansion") / "judgments" / "high_courts"
+            )
+            pdf_path = (root_resolved / subdir / local_filename).resolve()
+            if not pdf_path.is_relative_to(root_resolved):
+                raise ValueError(f"Precedent PDF path escapes dataset root: {pdf_path}")
+            if not pdf_path.is_file():
+                raise FileNotFoundError(f"Precedent PDF missing on disk: {pdf_path}")
+
+            recorded_sha = _clean_nullable_str(row.get("SHA-256 hash"))
+            if verify_sha256 and recorded_sha:
+                actual_sha = _compute_file_sha256(pdf_path)
+                if actual_sha != recorded_sha.lower():
+                    raise ValueError(
+                        f"SHA-256 mismatch for {local_filename}: expected {recorded_sha}, got {actual_sha}"
+                    )
+
+            official = official_by_local.get(local_filename, {})
+            original_filename = (
+                Path(s3_uri.rsplit("/", 1)[-1]).name if s3_uri else local_filename
+            )
+            relative_path = pdf_path.relative_to(root_resolved).as_posix()
+
+            decision_date = _parse_iso_date(
+                _clean_nullable_str(official.get("decision_date"))
+                or _clean_nullable_str(row.get("Decision date"))
+            )
+            filename_date = (
+                _parse_filename_date(original_filename)
+                if source_dataset != "indian-supreme-court-judgments"
+                else None
+            )
+            year = (
+                decision_date.year
+                if decision_date is not None
+                else (
+                    int(official["parquet_year"])
+                    if _clean_nullable_str(official.get("parquet_year"))
+                    and str(official["parquet_year"]).isdigit()
+                    else None
+                )
+            )
+
+            case_title = _clean_nullable_str(official.get("title")) or _clean_nullable_str(
+                row.get("Case title")
+            )
+            parsed_case_type, parsed_case_number = _parse_case_type_and_number(case_title)
+            case_number = (
+                parsed_case_number
+                or _clean_nullable_str(official.get("case_id"), max_len=128)
+                or _clean_nullable_str(row.get("Case number"), max_len=128)
+            )
+
+            if source_dataset == "indian-supreme-court-judgments":
+                court_name = _clean_nullable_str(official.get("court"), max_len=255) or "Supreme Court of India"
+                aws_court_code = None
+                aws_bench = None
+                bench_label = None
+                pet = _clean_nullable_str(official.get("petitioner"))
+                resp = _clean_nullable_str(official.get("respondent"))
+                petitioners = [pet] if pet else []
+                respondents = [resp] if resp else []
+                case_type = None
+            else:
+                court_name = _clean_nullable_str(row.get("Court"), max_len=255) or _clean_nullable_str(
+                    official.get("court"), max_len=255
+                )
+                aws_court_code = _clean_nullable_str(official.get("court_code"), max_len=32)
+                aws_bench = _clean_nullable_str(official.get("aws_bench"), max_len=64)
+                bench_label = (
+                    _PRECEDENT_BENCH_LABELS.get(aws_bench or "") if aws_bench else None
+                )
+                petitioners, respondents = _split_hc_parties(case_title)
+                case_type = _clean_nullable_str(parsed_case_type, max_len=128)
+
+            judges_raw = _clean_nullable_str(official.get("judge"))
+            judges = (
+                [j.strip() for j in judges_raw.split(",") if j.strip()]
+                if judges_raw
+                else []
+            )
+
+            field_provenance: dict[str, Any] = {
+                "source_file": manifest_relpath.as_posix(),
+                "source_dataset": source_dataset,
+                "s3_uri": s3_uri,
+                "attribution": "CC BY 4.0",
+                "metadata_source_file": _clean_nullable_str(official.get("metadata_source_file")),
+                "recorded_sha256": recorded_sha,
+            }
+            if source_dataset == "indian-supreme-court-judgments":
+                if _clean_nullable_str(official.get("case_id")):
+                    field_provenance["neutral_citation"] = _clean_nullable_str(official.get("case_id"))
+                if _clean_nullable_str(official.get("citation")):
+                    field_provenance["reporter_citation"] = _clean_nullable_str(official.get("citation"))
+                if _clean_nullable_str(official.get("nc_display")):
+                    field_provenance["nc_display"] = _clean_nullable_str(official.get("nc_display"))
+                if _clean_nullable_str(official.get("author_judge")):
+                    field_provenance["author_judge"] = _clean_nullable_str(official.get("author_judge"))
+            else:
+                if _clean_nullable_str(official.get("pdf_link")):
+                    field_provenance["pdf_link"] = _clean_nullable_str(official.get("pdf_link"))
+                if _clean_nullable_str(official.get("date_of_registration")):
+                    field_provenance["date_of_registration"] = _clean_nullable_str(
+                        official.get("date_of_registration")
+                    )
+
+            metadata_seed: dict[str, Any] = {
+                "judges": judges,
+                "petitioners": petitioners,
+                "respondents": respondents,
+                "dispute_category": None,
+                "field_provenance_json": field_provenance,
+            }
+
+            discovered.append(
+                DiscoveredPdf(
+                    file_path=pdf_path,
+                    relative_path=relative_path,
+                    local_filename=local_filename,
+                    original_filename=original_filename,
+                    cnr=_clean_nullable_str(official.get("cnr"), max_len=64),
+                    s3_uri=s3_uri,
+                    court_name=court_name,
+                    aws_court_code=aws_court_code,
+                    aws_bench=aws_bench,
+                    bench_label=bench_label,
+                    year=year,
+                    case_title=case_title,
+                    case_type=case_type,
+                    case_number=case_number,
+                    parquet_decision_date=decision_date,
+                    filename_date=filename_date,
+                    disposal_nature=_clean_nullable_str(official.get("disposal_nature"), max_len=255),
+                    commercial_status=CommercialStatus.UNVERIFIED,
+                    metadata_seed=metadata_seed,
                 )
             )
 

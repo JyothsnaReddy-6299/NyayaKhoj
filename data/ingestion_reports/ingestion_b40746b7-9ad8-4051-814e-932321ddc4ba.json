@@ -1,0 +1,15 @@
+{
+  "run_id": "b40746b7-9ad8-4051-814e-932321ddc4ba",
+  "status": "completed",
+  "docs_discovered": 43,
+  "docs_processed": 43,
+  "docs_skipped": 0,
+  "docs_failed": 0,
+  "total_pages_extracted": 1522,
+  "total_empty_pages": 1,
+  "total_failed_pages": 0,
+  "total_passages_generated": 1206,
+  "total_page_spans_generated": 2787,
+  "pdfs_flagged_for_ocr": [],
+  "failures": []
+}

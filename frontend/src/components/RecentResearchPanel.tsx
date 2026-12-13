@@ -1,5 +1,5 @@
 import type { QAResponse, RetrievalMode, SearchFilters, SearchResponse } from '../types/api';
-import { ClockHistoryIcon } from './Icons';
+import { ClockHistoryIcon, CloseIcon } from './Icons';
 import { countActiveFilters } from './SearchFiltersBar';
 
 export interface RecentResearchEntry {
@@ -18,6 +18,7 @@ interface RecentResearchPanelProps {
   entries: RecentResearchEntry[];
   onRestoreEntry: (entry: RecentResearchEntry) => void;
   onClearHistory: () => void;
+  onClose?: () => void;
 }
 
 function formatTimestamp(iso: string): string {
@@ -32,6 +33,7 @@ export function RecentResearchPanel({
   entries,
   onRestoreEntry,
   onClearHistory,
+  onClose,
 }: RecentResearchPanelProps) {
   return (
     <section
@@ -49,15 +51,27 @@ export function RecentResearchPanel({
           </span>
         </div>
 
-        {entries.length > 0 && (
-          <button
-            type="button"
-            onClick={onClearHistory}
-            className="text-xs font-medium text-ink-muted transition hover:text-rose-700 focus:outline-none focus-visible:underline"
-          >
-            Clear history
-          </button>
-        )}
+        <div className="flex items-center gap-3">
+          {entries.length > 0 && (
+            <button
+              type="button"
+              onClick={onClearHistory}
+              className="text-xs font-medium text-ink-muted transition hover:text-rose-700 focus:outline-none focus-visible:underline"
+            >
+              Clear history
+            </button>
+          )}
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close search history"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-borderline bg-subtle text-ink-secondary transition hover:bg-white hover:text-ink-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+            >
+              <CloseIcon className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          )}
+        </div>
       </div>
 
       {entries.length === 0 ? (

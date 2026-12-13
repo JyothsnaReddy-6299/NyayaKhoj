@@ -2,10 +2,41 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type {
   CommercialStatusValue,
   DocumentTypeValue,
+  RetrievalMode,
   SearchFilterFacetsResponse,
   SearchFilters,
 } from '../types/api';
 import { ChevronDownIcon, CloseIcon, FilterSlidersIcon, RefreshIcon } from './Icons';
+import { InfoTooltip } from './Tooltip';
+
+const MODE_OPTIONS: Array<{
+  value: RetrievalMode;
+  label: string;
+  summary: string;
+  tooltip: string;
+}> = [
+  {
+    value: 'hybrid',
+    label: 'Hybrid (RRF)',
+    summary: 'Exact keywords + semantic meaning',
+    tooltip:
+      'Combines BM25 keyword rankings and Gemini FAISS vector rankings using Reciprocal Rank Fusion (k=60) without mixing incompatible raw score scales.',
+  },
+  {
+    value: 'bm25',
+    label: 'BM25 Keyword',
+    summary: 'Statutes, sections & case numbers',
+    tooltip:
+      'Lexical retrieval tuned to preserve Indian legal citations, section numbers (e.g., Section 34, 29A), and party names.',
+  },
+  {
+    value: 'semantic',
+    label: 'Semantic Vector',
+    summary: 'Conceptual legal similarity',
+    tooltip:
+      'Embeds your query with Gemini (gemini-embedding-001) and searches normalized FAISS vectors for conceptually related passages.',
+  },
+];
 
 const DOC_TYPE_LABELS: Record<string, string> = {
   unknown: 'Unknown (Unclassified)',
@@ -208,8 +239,10 @@ interface SearchFiltersBarProps {
   facets: SearchFilterFacetsResponse | null;
   facetsLoading: boolean;
   facetsError: string | null;
+  mode: RetrievalMode;
   isBusy: boolean;
   onFiltersChange: (next: SearchFilters) => void;
+  onModeChange: (mode: RetrievalMode) => void;
   onRetryFacets: () => void;
 }
 
@@ -218,8 +251,10 @@ export function SearchFiltersBar({
   facets,
   facetsLoading,
   facetsError,
+  mode,
   isBusy,
   onFiltersChange,
+  onModeChange,
   onRetryFacets,
 }: SearchFiltersBarProps) {
   const [isExpanded, setIsExpanded] = useState<boolean>(() =>
@@ -334,20 +369,30 @@ export function SearchFiltersBar({
   ];
 
   return (
-    <div className="border-t border-borderline pt-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <FilterSlidersIcon className="h-4 w-4 text-brand" aria-hidden="true" />
-          <span className="text-xs font-semibold uppercase tracking-wider text-ink-secondary">
-            Advanced Legal Filters
-          </span>
-          {activeCount > 0 && (
-            <span className="rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-semibold tabular-nums-data text-brand ring-1 ring-brand-border">
-              {activeCount} active
-            </span>
-          )}
+    <section
+      aria-label="Advanced legal filters"
+      className="flex h-full flex-col rounded-xl border border-borderline bg-white p-5 shadow-card sm:p-6"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-borderline pb-4">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <FilterSlidersIcon className="h-4 w-4 text-brand" aria-hidden="true" />
+            <h2 className="font-serif text-lg font-bold text-ink-primary">
+              Advanced Legal Filters
+            </h2>
+            {activeCount > 0 && (
+              <span className="rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-semibold tabular-nums-data text-brand ring-1 ring-brand-border">
+                {activeCount} active
+              </span>
+            )}
+          </div>
+          <p className="mt-0.5 text-xs leading-relaxed text-ink-secondary sm:text-sm">
+            Narrow the corpus scope by court, year, bench, classification, or filename before retrieval.
+          </p>
           {facetsLoading && (
-            <span className="text-[11px] text-ink-muted">Loading corpus facets...</span>
+            <span className="mt-1 inline-block text-[11px] text-ink-muted">
+              Loading live corpus facets...
+            </span>
           )}
         </div>
 
@@ -382,7 +427,7 @@ export function SearchFiltersBar({
       {facetsError && (
         <div
           role="status"
-          className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50/80 px-3 py-2 text-xs text-amber-950"
+          className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50/80 px-3 py-2 text-xs text-amber-950"
         >
           <span>Unable to load filter options ({facetsError}). Unfiltered search still works.</span>
           <button
@@ -397,7 +442,7 @@ export function SearchFiltersBar({
       )}
 
       {isExpanded && (
-        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
           <MultiSelectDropdown
             id="filter-courts"
             label="Court"
@@ -477,7 +522,7 @@ export function SearchFiltersBar({
       {activeChips.length > 0 && (
         <div
           aria-label="Active search filters"
-          className="mt-3 flex flex-wrap items-center gap-2"
+          className="mt-4 flex flex-wrap items-center gap-2 border-t border-borderline pt-3.5"
         >
           {activeChips.map((chip) => (
             <span
@@ -498,6 +543,54 @@ export function SearchFiltersBar({
           ))}
         </div>
       )}
-    </div>
+
+      <fieldset className="mt-4 border-t border-borderline pt-4">
+        <legend className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-ink-secondary">
+          <span>Retrieval Mode</span>
+          <InfoTooltip
+            label="Retrieval mode overview"
+            content="Choose Hybrid (RRF) for balanced doctrinal and exact-citation search, BM25 for strict statutory strings, or Semantic for conceptual similarity."
+          />
+        </legend>
+
+        <div className="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+          {MODE_OPTIONS.map((opt) => {
+            const active = mode === opt.value;
+            return (
+              <div
+                key={opt.value}
+                className={`relative rounded-lg border p-3 transition ${
+                  active
+                    ? 'border-brand bg-brand-soft/60 ring-1 ring-brand/25'
+                    : 'border-borderline bg-subtle hover:border-slate-300 hover:bg-white'
+                }`}
+              >
+                <div className="flex items-start justify-between gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => onModeChange(opt.value)}
+                    disabled={isBusy}
+                    aria-pressed={active}
+                    className="flex-1 text-left focus:outline-none"
+                  >
+                    <span
+                      className={`block text-xs font-semibold ${
+                        active ? 'text-brand' : 'text-ink-primary'
+                      }`}
+                    >
+                      {opt.label}
+                    </span>
+                    <span className="mt-0.5 block text-[11px] leading-snug text-ink-secondary">
+                      {opt.summary}
+                    </span>
+                  </button>
+                  <InfoTooltip label={`${opt.label} explanation`} content={opt.tooltip} />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </fieldset>
+    </section>
   );
 }

@@ -139,27 +139,31 @@ export function PdfViewerModal({ target, onClose }: PdfViewerModalProps) {
         }
       });
 
-    void fetchDocumentHighlights(target.documentId, target.passageId, target.supportingExcerpt)
-      .then((hlData) => {
-        if (cancelled) return;
-        setHighlights(hlData);
-        if (hlData.target_pages.length > 0) {
-          const firstTarget = hlData.target_pages[0];
-          setCurrentPage(firstTarget);
-          setPageInput(String(firstTarget));
-        }
-      })
-      .catch((err: unknown) => {
-        if (cancelled) return;
-        setHighlightError(
-          formatErrorMessage(err, 'Could not fetch citation highlight coordinates.'),
-        );
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setIsLoadingHighlights(false);
-        }
-      });
+    if (target.passageId !== undefined && target.passageId >= 1) {
+      void fetchDocumentHighlights(target.documentId, target.passageId, target.supportingExcerpt)
+        .then((hlData) => {
+          if (cancelled) return;
+          setHighlights(hlData);
+          if (hlData.target_pages.length > 0) {
+            const firstTarget = hlData.target_pages[0];
+            setCurrentPage(firstTarget);
+            setPageInput(String(firstTarget));
+          }
+        })
+        .catch((err: unknown) => {
+          if (cancelled) return;
+          setHighlightError(
+            formatErrorMessage(err, 'Could not fetch citation highlight coordinates.'),
+          );
+        })
+        .finally(() => {
+          if (!cancelled) {
+            setIsLoadingHighlights(false);
+          }
+        });
+    } else {
+      setIsLoadingHighlights(false);
+    }
 
     return () => {
       cancelled = true;
@@ -312,7 +316,11 @@ export function PdfViewerModal({ target, onClose }: PdfViewerModalProps) {
                 <span className="inline-flex items-center gap-1 rounded-md bg-brand px-2 py-0.5 font-mono text-xs font-semibold text-white">
                   <PdfFileIcon className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>
-                    {target.citationId ? `Citation ${target.citationId}` : `Passage #${target.passageId}`}
+                    {target.citationId
+                      ? `Citation ${target.citationId}`
+                      : target.passageId !== undefined
+                        ? `Passage #${target.passageId}`
+                        : 'Judgment PDF'}
                   </span>
                 </span>
                 <h2 className="break-all font-mono text-xs font-semibold text-ink-primary sm:text-sm">

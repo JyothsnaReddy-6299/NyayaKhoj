@@ -4,20 +4,26 @@ export default {
   theme: {
     extend: {
       colors: {
-        canvas: '#F7F6F2',
+        canvas: '#EAEFEF',
         surface: '#FFFFFF',
-        subtle: '#FAFAF8',
-        borderline: '#E4E2DC',
+        subtle: '#F4F7F7',
+        borderline: '#BFC9D1',
         ink: {
-          primary: '#141B29',
-          secondary: '#475569',
-          muted: '#64748B',
+          primary: '#25343F',
+          secondary: '#455663',
+          muted: '#667885',
         },
         brand: {
-          DEFAULT: '#1E3A8A',
-          hover: '#172554',
-          soft: '#EFF6FF',
-          border: '#BFDBFE',
+          DEFAULT: '#25343F',
+          hover: '#1A262E',
+          soft: '#FFF3E8',
+          border: '#FF9B51',
+        },
+        accent: {
+          DEFAULT: '#FF9B51',
+          hover: '#F08637',
+          soft: '#FFF3E8',
+          border: '#FF9B51',
         },
       },
       fontFamily: {

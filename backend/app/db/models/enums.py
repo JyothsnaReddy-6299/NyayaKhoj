@@ -62,3 +62,10 @@ class PageExtractionStatus(StrEnum):
     SUCCESS = "success"
     EMPTY = "empty"
     FAILED = "failed"
+
+
+class CitationResolutionStatus(StrEnum):
+    """Whether an extracted case citation resolved to a corpus document."""
+
+    RESOLVED = "resolved"
+    UNRESOLVED = "unresolved"
