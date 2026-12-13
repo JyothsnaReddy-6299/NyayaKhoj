@@ -85,7 +85,7 @@ function PassageCard({
               <span>({formatCommercialStatusLabel(item.commercial_status)})</span>
               <InfoTooltip
                 label="Conservative document classification"
-                content="Documents remain marked 'unknown' and 'candidate' until manually reviewed."
+                content="Document type uses conservative explicit rules (remaining 'unknown' when inconclusive). Commercial status remains 'candidate' or 'unverified' until human review."
               />
             </span>
           </div>

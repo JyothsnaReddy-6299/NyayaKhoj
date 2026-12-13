@@ -28,6 +28,7 @@ from app.db.repositories import (
 )
 from app.ingestion.chunker import chunk_document_pages
 from app.ingestion.manifest_loader import DiscoveredPdf, discover_selected_pdfs
+from app.ingestion.metadata_service import enrich_document_in_session
 from app.ingestion.pdf_extractor import extract_pdf_pages
 
 logger = logging.getLogger(__name__)
@@ -475,6 +476,14 @@ class IngestionPipeline:
                 processing_status=ProcessingStatus.CHUNKED,
                 latest_ingestion_run_id=run_id,
             )
+            if hasattr(doc_repo, "update_extracted_metadata"):
+                enrich_document_in_session(
+                    session,
+                    document_id=document.id,
+                    ingestion_run_id=run_id,
+                    document=document,
+                    pages=page_rows,
+                )
             session.commit()
 
             return {

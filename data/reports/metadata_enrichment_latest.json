@@ -1,0 +1,15 @@
+{
+  "extractor_version": "deterministic_rules_v1",
+  "dry_run": false,
+  "total_considered": 73,
+  "docs_updated": 0,
+  "docs_skipped_unchanged": 73,
+  "docs_skipped_human_reviewed": 0,
+  "docs_failed": 0,
+  "document_type_counts": {
+    "final_judgment": 45,
+    "unknown": 25,
+    "procedural_order": 3
+  },
+  "failures": []
+}

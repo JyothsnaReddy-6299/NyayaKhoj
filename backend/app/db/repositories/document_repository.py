@@ -259,6 +259,44 @@ class DocumentRepository(BaseRepository[Document]):
         self._session.flush()
         return document
 
+    def update_extracted_metadata(
+        self,
+        document_id: uuid.UUID,
+        *,
+        court_name: str | None = None,
+        bench_label: str | None = None,
+        case_type: str | None = None,
+        case_number: str | None = None,
+        extracted_order_date: date | None = None,
+        disposal_nature: str | None = None,
+        document_type: DocumentType | None = None,
+        document_type_basis: str | None = None,
+    ) -> Document | None:
+        """Apply conservative rule-extracted metadata to a document without altering verified fields."""
+        document = self.get_by_id(document_id)
+        if document is None or document.is_human_reviewed:
+            return document
+
+        if document.court_name is None and court_name:
+            document.court_name = court_name
+        if document.bench_label is None and bench_label:
+            document.bench_label = bench_label
+        if document.case_type is None and case_type:
+            document.case_type = case_type
+        if document.case_number is None and case_number:
+            document.case_number = case_number
+        if extracted_order_date is not None:
+            document.extracted_order_date = extracted_order_date
+        if document.disposal_nature is None and disposal_nature:
+            document.disposal_nature = disposal_nature
+        if document_type is not None:
+            document.document_type = document_type
+        if document_type_basis is not None:
+            document.document_type_basis = document_type_basis
+
+        self._session.flush()
+        return document
+
     def get_filter_facets(self) -> dict[str, object]:
         """Return live distinct metadata facet values and document counts from PostgreSQL."""
         total_documents = int(

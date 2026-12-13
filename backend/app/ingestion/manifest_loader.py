@@ -159,9 +159,12 @@ def discover_selected_pdfs(
             keyword_hits = [
                 k.strip() for k in (row.get("keyword_hits") or "").split(",") if k.strip()
             ]
+            petitioners, respondents = _split_hc_parties(case_title)
 
             metadata_seed: dict[str, Any] = {
                 "judges": judges,
+                "petitioners": petitioners,
+                "respondents": respondents,
                 "dispute_category": (row.get("proposed_category") or "").strip() or None,
                 "field_provenance_json": {
                     "source_file": candidate_csv_relpath.as_posix(),
